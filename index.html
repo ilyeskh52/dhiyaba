@@ -59,7 +59,7 @@ nav button.on::before{content:'';position:absolute;top:0;width:34px;height:3px;b
 .sys{align-self:center;background:#1b1b20;border:1px solid var(--line);color:#a8a8b3;font-size:12px;padding:5px 12px;border-radius:14px;text-align:center;max-width:90%}
 .media{max-width:100%;max-height:260px;border-radius:10px;display:block;background:#000}
 audio{max-width:100%;height:38px}
-.composer{display:flex;gap:8px;align-items:flex-end;padding:8px 10px;background:#121215;border-top:1px solid var(--line)}
+.composer{position:relative;display:flex;gap:8px;align-items:flex-end;padding:8px 10px;background:#121215;border-top:1px solid var(--line)}
 .composer textarea{margin:0;height:44px;min-height:44px;max-height:110px;resize:none;flex:1;border-radius:22px;padding:11px 16px}
 .ib{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:50%;width:44px;height:44px;font-size:19px;flex:none;display:flex;align-items:center;justify-content:center}
 .ib.send{background:linear-gradient(135deg,#ffd93d,#f5a800);color:#1a1300;border:none}
@@ -76,6 +76,38 @@ audio{max-width:100%;height:38px}
 .seg button.on{background:linear-gradient(135deg,#ffd93d,#f5a800);color:#1a1300;font-weight:800}
 .warn{background:rgba(255,204,0,.08);border:1px solid rgba(255,204,0,.4);border-radius:12px;padding:10px;font-size:12px;margin-bottom:8px;color:#e8d27a}
 pre{white-space:pre-wrap;font-family:inherit;margin:0}
+.hd{display:flex;align-items:center;gap:10px}
+.av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#ffd93d,#f5a800);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.sec{color:var(--gold);margin:16px 2px 8px;font-size:16px}
+.bub.wide{max-width:94%;width:94%}
+.poll{min-width:230px}
+.pq{font-weight:800;font-size:16px;margin-bottom:2px}
+.popt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.pc{width:24px;height:24px;border-radius:50%;border:2px solid #6d6d78;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#1a1300;margin-top:1px}
+.popt.sel .pc{background:var(--gold);border-color:var(--gold)}
+.pbody{flex:1;min-width:0}
+.avs{display:flex;min-height:4px}
+.av2{width:22px;height:22px;border-radius:50%;background:#3a3a43;border:2px solid #232329;font-size:11px;display:flex;align-items:center;justify-content:center;margin-inline-end:-6px;color:#fff}
+.av2.more{background:#4a4a54;font-size:10px;width:auto;padding:0 6px;border-radius:11px}
+.vthumb{position:relative;display:block;cursor:pointer}
+.vthumb .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;color:#fff;text-shadow:0 2px 8px #000;background:rgba(0,0,0,.25);border-radius:10px}
+.media{cursor:zoom-in}
+.viewer{position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:50;display:flex;flex-direction:column}
+.vtop{display:flex;justify-content:space-between;align-items:center;padding:12px;color:#ddd;font-size:14px}
+.vb{background:rgba(255,255,255,.14);border:none;color:#fff;width:44px;height:44px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-family:inherit}
+.vb:disabled{opacity:.25}
+.vmain{flex:1;overflow:auto;display:flex}
+.vimg,.vvid{margin:auto;max-width:100%;max-height:100%;object-fit:contain}
+.vimg{cursor:zoom-in}
+.vimg.zoom{max-width:none;max-height:none;width:230%;cursor:zoom-out}
+.vnav{display:flex;justify-content:space-between;padding:12px 22px}
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#1c1c21;width:100%;max-width:700px;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px;border-top:1px solid var(--line);animation:fi .2s ease both}
+.menu{position:absolute;bottom:62px;inset-inline-start:10px;background:#1e1e23;border:1px solid var(--line);border-radius:14px;padding:6px;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.menu button{display:block;width:100%;text-align:start;background:none;border:none;color:var(--text);padding:11px 14px;font-size:15px;font-family:inherit;border-radius:10px;white-space:nowrap}
+.menu button:active{background:#2a2a31}
+.sw{display:flex;justify-content:space-between;align-items:center;margin:12px 2px}
+input[type=checkbox]{width:24px;height:24px;margin:0;accent-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -97,7 +129,7 @@ const FIREBASE_CONFIG = {
 };
 // =====================================================
 
-const COLS=['members','weddings','tasks','assignments','messages','reports'];
+const COLS=['members','weddings','tasks','assignments','messages','reports','votes'];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
@@ -192,7 +224,7 @@ async function start(){
 function onData(c,arr){
   D[c]=arr;
   if(!U)return;
-  if(ui.tab==='chat'&&!ui.wid){if(c==='messages')updateChat();return}
+  if(ui.tab==='chat'&&!ui.wid){if(c==='messages'||c==='votes')updateChat();return}
   schedule();
 }
 const busy=()=>{const a=document.activeElement;return ui.drag||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='range')};
@@ -209,7 +241,7 @@ function render(){
   if(w){const s=wStatus(w);back=`<button class="btn2" data-act="back" style="margin:0">➡</button>`;title=`💍 ${esc(w.name)}`;
     extra=`<span class="badge ${s.cls}">${s.txt}</span>`}
   else title=({chat:'💬 دردشة المجموعة',weddings:'💍 الأعراس',tasks:'📋 قائمة المهام',group:'👥 المجموعة'})[ui.tab];
-  app.innerHTML=`<div class="wrap"><header><div class="row">${back}<h2 style="flex:1">${title}</h2>${extra}</div></header>
+  app.innerHTML=`<div class="wrap"><header><div class="row">${back}${(!w&&ui.tab==='chat')?`<div class="hd" style="flex:1"><div class="av">🦊</div><div><h2>الذيابا نات محرز</h2><div class="muted">${D.members.length} عضو</div></div></div>`:`<h2 style="flex:1">${title}</h2>`}${extra}</div></header>
   <div class="body" id="body"></div>
   <nav>${TABS.map(t=>`<button class="${ui.tab===t[0]&&!ui.wid?'on':''}" data-act="tab" data-tab="${t[0]}"><span class="ni">${t[1]}</span><span>${t[2]}</span></button>`).join('')}</nav></div>`;
   const b=$('body');
@@ -217,7 +249,7 @@ function render(){
   if(ui.tab==='chat'){
     b.style.padding='0';
     b.innerHTML=`<div class="chatList" id="chatList"></div>
-    <div class="composer"><button class="ib" data-act="attach">📎</button><button class="ib" id="recBtn" data-act="rec">🎤</button>
+    <div class="composer"><div class="menu" id="cmenu" hidden><button data-act="attach">🖼️ صورة أو فيديو</button><button data-act="newPoll">📊 استطلاع رأي</button></div><button class="ib" data-act="menu">➕</button><button class="ib" id="recBtn" data-act="rec">🎤</button>
     <textarea id="msgIn" placeholder="اكتب رسالة للمجموعة..."></textarea><button class="ib send" data-act="send">➤</button>
     <input type="file" id="fileIn" accept="image/*,video/*" multiple hidden></div>`;
     updateChat();updRec();
@@ -225,22 +257,73 @@ function render(){
 }
 
 // ---------- الدردشة العامة ----------
+function pollHTML(m){
+  const votes=D.votes.filter(v=>v.pollId===m.id),total=votes.length;
+  return `<div class="poll"><div class="pq">📊 ${esc(m.question)}</div><div class="muted">${m.multi?'يمكنك اختيار أكثر من إجابة':'اختر إجابة واحدة'}</div>
+  ${(m.options||[]).map(o=>{
+    const vs=votes.filter(v=>(v.optionIds||[]).includes(o.id)),mine=vs.some(v=>v.memberId===U.id),pct=total?Math.round(vs.length/total*100):0;
+    return `<div class="popt ${mine?'sel':''}" data-act="vote" data-p="${m.id}" data-o="${o.id}"><span class="pc">${mine?'✓':''}</span><div class="pbody"><div class="row"><span>${esc(o.text)}</span><b>${vs.length}</b></div><div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="avs">${vs.slice(0,4).map(v=>`<span class="av2">${esc((nm(v.memberId)||'؟').trim().charAt(0))}</span>`).join('')}${vs.length>4?`<span class="av2 more">+${vs.length-4}</span>`:''}</div></div></div>`}).join('')}
+  <button class="btn2" data-act="addOpt" data-p="${m.id}">➕ إضافة خيار</button></div>`;
+}
 function msgHTML(m){
   if(m.type==='sys')return `<div class="sys">${esc(m.text)}</div>`;
+  const mine=m.memberId===U.id;
   let body='';
   if(m.type==='text')body=esc(m.text).replace(/\n/g,'<br>');
   else if(m.type==='image')body=`<img class="media" data-ref="${esc(m.ref)}" data-act="zoom">`;
-  else if(m.type==='video')body=`<video class="media" data-ref="${esc(m.ref)}" controls playsinline></video>`;
+  else if(m.type==='video')body=`<div class="vthumb" data-act="zoom" data-zref="${esc(m.ref)}"><video class="media" data-ref="${esc(m.ref)}" muted playsinline preload="metadata"></video><span class="play">▶</span></div>`;
   else if(m.type==='audio')body=`<audio data-ref="${esc(m.ref)}" controls></audio>`;
+  else if(m.type==='poll')body=pollHTML(m);
   const t=new Date(m.time).toLocaleString('ar',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'});
-  return `<div class="bub ${m.memberId===U.id?'me':''}"><div class="who">${esc(m.from)}</div>${body}<div class="time">${t}</div></div>`;
+  return `<div class="bub ${m.type==='poll'?'wide':mine?'me':''}"><div class="who">${esc(m.from)}</div>${body}<div class="time">${t}</div></div>`;
+}
+function openViewer(ref){
+  const list=D.messages.filter(m=>m.type==='image'||m.type==='video').sort((a,b)=>a.time-b.time);
+  let i=Math.max(0,list.findIndex(m=>m.ref===ref));
+  const ov=document.createElement('div');ov.className='viewer';document.body.appendChild(ov);
+  const show=async()=>{
+    const m=list[i],url=await B.url(m.ref);
+    ov.innerHTML=`<div class="vtop"><button class="vb" data-v="close">✕</button><span>${i+1} / ${list.length} · ${esc(m.from)}</span><a class="vb" href="${url}" download target="_blank">⬇</a></div>
+    <div class="vmain">${m.type==='image'?`<img src="${url}" class="vimg">`:`<video src="${url}" controls autoplay playsinline class="vvid"></video>`}</div>
+    <div class="vnav"><button class="vb" data-v="prev" ${i<=0?'disabled':''}>→</button><button class="vb" data-v="next" ${i>=list.length-1?'disabled':''}>←</button></div>`;
+  };
+  ov.onclick=e=>{
+    const v=e.target.closest('[data-v]');
+    if(v){const d=v.dataset.v;if(d==='close'){ov.remove();return}if(d==='next'&&i<list.length-1){i++;show()}if(d==='prev'&&i>0){i--;show()}return}
+    const img=e.target.closest('.vimg');if(img)img.classList.toggle('zoom');
+  };
+  show();
+}
+function openPollSheet(){
+  const bg=document.createElement('div');bg.className='sheetbg';
+  bg.innerHTML=`<div class="sheet"><div class="row"><h3 style="margin:0">📊 استطلاع رأي</h3><button class="btn2" data-s="close">✕</button></div>
+  <input id="pQ" placeholder="اكتب السؤال...">
+  <div id="pOpts"><input class="pOpt" placeholder="الخيار 1"><input class="pOpt" placeholder="الخيار 2"></div>
+  <button class="btn2" data-s="add">➕ إضافة خيار</button> <button class="btn2" data-s="tpl">📋 قالب: حضور العرس</button>
+  <label class="sw"><span>السماح بأكثر من إجابة</span><input type="checkbox" id="pMulti"></label>
+  <button class="btn" data-s="send">إرسال</button></div>`;
+  document.body.appendChild(bg);
+  bg.onclick=async e=>{
+    if(e.target===bg){bg.remove();return}
+    const b=e.target.closest('[data-s]');if(!b)return;const d=b.dataset.s;
+    if(d==='close')bg.remove();
+    else if(d==='add'){const inp=document.createElement('input');inp.className='pOpt';inp.placeholder='الخيار '+(bg.querySelectorAll('.pOpt').length+1);bg.querySelector('#pOpts').appendChild(inp);inp.focus()}
+    else if(d==='tpl'){bg.querySelector('#pQ').value='حاضر العرس؟';bg.querySelector('#pOpts').innerHTML=['حاضر الليلة الأولى','غائب عن البلد','حاضر كامل العرس','حاضر اليوم الثاني'].map(v=>`<input class="pOpt" value="${v}">`).join('')}
+    else if(d==='send'){
+      const q=bg.querySelector('#pQ').value.trim(),opts=[...bg.querySelectorAll('.pOpt')].map(x=>x.value.trim()).filter(Boolean);
+      if(!q)return alert('اكتب السؤال');if(opts.length<2)return alert('أضف خيارين على الأقل');
+      await B.set('messages',uid(),{type:'poll',question:q,text:q,options:opts.map(t=>({id:uid(),text:t})),multi:bg.querySelector('#pMulti').checked,memberId:U.id,from:U.name,time:Date.now()});
+      bg.remove();
+    }
+  };
 }
 function updateChat(){
   const l=$('chatList');if(!l)return;
   const near=l.scrollHeight-l.scrollTop-l.clientHeight<120;
   const msgs=D.messages.slice().sort((a,b)=>a.time-b.time).slice(-200);
   l.innerHTML=msgs.map(msgHTML).join('')||'<p class="muted" style="text-align:center">ابدأ المحادثة 👋</p>';
-  l.querySelectorAll('[data-ref]').forEach(async el=>{el.src=await B.url(el.dataset.ref)});
+  l.querySelectorAll('[data-ref]').forEach(async el=>{const u=await B.url(el.dataset.ref);el.src=el.tagName==='VIDEO'?u+'#t=0.1':u});
   if(near||!l.dataset.init){l.scrollTop=l.scrollHeight;l.dataset.init=1}
 }
 async function postMsg(type,text,blob,sys){
@@ -271,7 +354,7 @@ function weddingsHTML(){
   const active=D.weddings.filter(w=>!w.archived).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
   const mine=D.weddings.filter(w=>w.archived&&w.managerId===U.id);
   return `<div class="card"><h3 style="margin:0 0 6px">➕ إضافة عرس</h3>
-  <input id="wName" placeholder="اسم العرس... مثلا: عرس أمين"><input id="wDate" type="date">
+  <input id="wName" placeholder="اسم العرس... مثلا: عرس أمين"><input id="wGroom" placeholder="اسم العريس"><input id="wDate" type="date"><input id="wPlace" placeholder="المكان (مثلا: عشيرة آت باخة)"><input id="wHouse" placeholder="دار العرس">
   <div class="muted">من هو مسؤول هذا العرس؟</div>
   <select id="wBoss"><option value="${U.id}">أنا أتحمل المسؤولية</option>${D.members.filter(m=>m.id!==U.id).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>
   <button class="btn" data-act="addWedding">إنشاء العرس</button></div>
@@ -287,20 +370,52 @@ function weddingHTML(w){
   if(!boss||ui.wtab==='tasks')return h+wedTasksHTML(w,boss);
   return h+reportHTML(w);
 }
+const tIcon=t=>t.icon||((DEFAULT_TASKS.find(x=>x[0]===t.name)||[])[2])||'📋';
+function fmtDate(d){if(!d)return'';try{return new Date(d+'T12:00:00').toLocaleDateString('ar-DZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}}
+const sortedTasks=()=>D.tasks.slice().sort((a,b)=>a.order-b.order);
+function taskCard(w,t,boss){
+  const a=asg(w.id,t.id),tp=taskP(w.id,t.id),s=a.length?status(tp,w.date,true):{txt:'شاغر',cls:'wait'};
+  return `<div class="card"><div class="row"><b>${tIcon(t)} ${esc(t.name)}</b><span class="badge ${s.cls}">${s.txt}</span></div>
+  ${t.desc?`<div class="muted">${esc(t.desc)}</div>`:''}
+  ${a.length?bar(tp)+`<div class="muted">إنجاز المهمة ${tp}%</div>`:''}
+  ${a.map(x=>{const can=x.memberId===U.id||boss;
+    return `<div class="mrow"><div class="row"><span>🦊 ${esc(nm(x.memberId))}</span><b id="v_${x.id}">${x.pct||0}%</b></div>${bar(x.pct||0)}
+    ${can?`<input type="range" class="rng" min="0" max="100" step="5" value="${x.pct||0}" data-a="${x.id}">`:''}</div>`}).join('')}
+  ${boss?`<div class="muted" style="margin-top:6px">اضغط لتكليف الأعضاء:</div><div>${D.members.map(m=>`<span class="tag ${a.some(x=>x.memberId===m.id)?'on':''}" data-act="assign" data-w="${w.id}" data-t="${t.id}" data-m="${m.id}">${esc(m.name)}</span>`).join('')}</div>`:''}</div>`;
+}
 function wedTasksHTML(w,boss){
-  const p=wedP(w.id);
-  let h=`<div class="card"><div class="row"><span>👑 المسؤول: <b>${esc(nm(w.managerId))}</b></span><span class="muted">${esc(w.date||'')}</span></div>${bar(p)}<div class="muted">الإنجاز الكلي ${p}%</div></div>`;
-  if(!D.tasks.length)return h+'<p class="muted" style="text-align:center">لا توجد مهام بعد. أضفها من تبويب «المهام».</p>';
-  if(boss)h+='<p class="muted">اضغط على أسماء الأعضاء داخل كل مهمة لتكليفهم.</p>';
-  return h+D.tasks.slice().sort((a,b)=>a.order-b.order).map(t=>{
-    const a=asg(w.id,t.id),tp=taskP(w.id,t.id),s=status(tp,w.date,a.length>0);
-    return `<div class="card"><div class="row"><b>📋 ${esc(t.name)}</b><span class="badge ${s.cls}">${s.txt}</span></div>
-    ${t.desc?`<div class="muted">${esc(t.desc)}</div>`:''}
-    ${a.length?bar(tp)+`<div class="muted">إنجاز المهمة ${tp}%</div>`:''}
-    ${a.map(x=>{const can=x.memberId===U.id||boss;
-      return `<div class="mrow"><div class="row"><span>🦊 ${esc(nm(x.memberId))}</span><b id="v_${x.id}">${x.pct||0}%</b></div>${bar(x.pct||0)}
-      ${can?`<input type="range" class="rng" min="0" max="100" step="5" value="${x.pct||0}" data-a="${x.id}">`:''}</div>`}).join('')}
-    ${boss?`<div class="muted" style="margin-top:6px">الأعضاء:</div><div>${D.members.map(m=>`<span class="tag ${a.some(x=>x.memberId===m.id)?'on':''}" data-act="assign" data-w="${w.id}" data-t="${t.id}" data-m="${m.id}">${esc(m.name)}</span>`).join('')}</div>`:''}</div>`}).join('');
+  const p=wedP(w.id),tasks=sortedTasks();
+  const done=tasks.filter(t=>asg(w.id,t.id).length),vac=tasks.filter(t=>!asg(w.id,t.id).length);
+  let h=`<div class="card"><b>👰‍♂️ بطاقة العرس</b>
+  ${w.groom?`<div>👑 العريس: <b>${esc(w.groom)}</b></div>`:''}
+  ${w.date?`<div>📅 ${esc(fmtDate(w.date))}</div>`:''}
+  ${w.place?`<div>📍 المكان: ${esc(w.place)}</div>`:''}
+  ${w.house?`<div>🏠 دار العرس: ${esc(w.house)}</div>`:''}
+  <div>👔 مسؤول العرس: <b>${esc(nm(w.managerId))}</b></div>
+  ${bar(p)}<div class="muted">الإنجاز الكلي ${p}%</div></div>`;
+  if(!tasks.length)return h+'<p class="muted" style="text-align:center">لا توجد مهام بعد. أضفها من تبويب «المهام».</p>';
+  if(boss)h+=`<div class="card"><button class="btn" data-act="shareProg" data-w="${w.id}" style="margin-top:0">📤 مشاركة البرنامج كنص</button><button class="btn2" style="width:100%" data-act="postProg" data-w="${w.id}">📢 نشر البرنامج في دردشة المجموعة</button></div>`;
+  if(done.length)h+=`<h3 class="sec">🌟 طاقم التنظيم والمسؤوليات</h3>`+done.map(t=>taskCard(w,t,boss)).join('');
+  if(vac.length)h+=`<h3 class="sec">🎯 المسؤوليات المتبقية</h3><div class="muted" style="margin:-4px 2px 8px">في انتظار المتطوعين ليكتمل عقد التنظيم.</div>`+vac.map(t=>taskCard(w,t,boss)).join('');
+  return h;
+}
+function progText(w){
+  let t='✨ بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ✨\n«وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً»\n\nيسعدنا أن نضع بين أيديكم البرنامج التنظيمي لمراسيم عرسنا المبارك:\n\n👰‍♂️ بطاقة العرس\n';
+  if(w.groom)t+='👑 العريس: '+w.groom+'\n';
+  if(w.date)t+='📅 التاريخ: '+fmtDate(w.date)+'\n';
+  if(w.place)t+='📍 المكان: '+w.place+'\n';
+  if(w.house)t+='🏠 دار العرس: '+w.house+'\n';
+  t+='\n🌟 طاقم التنظيم والمسؤوليات المنجزة\n👔 مسؤول العرس: '+nm(w.managerId)+'\n';
+  const tasks=sortedTasks();
+  tasks.filter(tk=>asg(w.id,tk.id).length).forEach(tk=>{t+='\n'+tIcon(tk)+' '+tk.name+': '+asg(w.id,tk.id).map(x=>nm(x.memberId)).join(' / ')+'\n'+(tk.desc?'('+tk.desc+')\n':'')});
+  const vac=tasks.filter(tk=>!asg(w.id,tk.id).length);
+  if(vac.length){
+    t+='\n🎯 المسؤوليات المتبقية (في انتظار المتطوعين ليكتمل عقد التنظيم):\n';
+    vac.forEach(tk=>{t+='\n'+tIcon(tk)+' '+tk.name+': (شاغر)\n'+(tk.desc?'('+tk.desc+')\n':'')});
+    t+='\n🙏 نداء الأخوة والتعاون:\nندعو الوزران الأفاضل إلى التكاتف والمسارعة لتولي هذه المهام المتبقية، لتسخير الجهود وإتمام التنظيم على أحسن وجه.\n';
+  }
+  t+='\n🤍 أخيرا\nاستحضروا قول رسول الله صلى الله عليه وسلم: «وَاللَّهُ فِي عَوْنِ الْعَبْدِ مَا كَانَ الْعَبْدُ فِي عَوْنِ أَخِيهِ».\nيا أبناء العشيرة الكرام، إن إدخال السرور على بيت أهلنا وإنجاح هذا العرس المبارك أمانة نتقاسمها جميعاً بروح الإخوة والمحبة. بادروا بملء هذه المهام بهمّة عالية وعزم صادق، فبتضافر جهودكم الخيرة يكتمل الفرح، وتشرق أنوار البهجة، ويُكتب لكم الأجر العظيم بإذن الله. فلنكن كالبنيان المرصوص يشد بعضه بعضاً! ✨';
+  return t;
 }
 
 // ---------- التقرير (للمسؤول فقط) ----------
@@ -328,16 +443,16 @@ function reportHTML(w){
 // ---------- قائمة المهام الدائمة ----------
 // مسؤوليات العرس الجاهزة (مسؤول العرس نفسه هو مسؤول العرس في التطبيق)
 const DEFAULT_TASKS=[
-  ['مسؤول الإرشاد','مرافقة العريس والإشراف عليه قبل العرس وبعده، وتهيئته لجميع المراسيم المرتقبة، وتنظيم التراتيب والإرشادات اللازمة.'],
-  ['المرشدون المساعدون','مساندة مسؤول الإرشاد في مرافقة العريس ومتابعة كافة الترتيبات التوجيهية.'],
-  ['مسؤول الشاي','متابعة تحضير الشاي في مختلف الفترات، وتنظيم فرقة التقديم، والإشراف على إعداد وغسل الأواني.'],
-  ['مسؤول وزران العائلة','التنسيق الفعال بين الوزران وأفراد العائلة، وتسهيل سبل التواصل.'],
-  ['مسؤول الغذاء','الإشراف على إعداد وجبة الغذاء ومتابعة تقديمها، ومرافقة العريس في حالة غياب المرشد.'],
-  ['مسؤول الإيقاظ','إيقاظ العريس في الوقت المحدد، فحص أشموس، ضمان لقائه مع الوالدة ووصوله إلى العشيرة مع مراعاة لباسه حسب الطقس.'],
-  ['مسؤول الفطور','الإشراف على تحضير وتوزيع الفطور الأول والثاني وتنظيم أوقات تقديمهما للمدعوين.'],
-  ['مسؤول المقبرة','تنظيم ومرافقة العريس إلى المقبرة والإشراف على الترتيبات الخاصة بهذه المراسيم.'],
-  ['مسؤول أسبارك','إشعال ماء الشاي مباشرة بعد الغذاء، وأخذ العريس إلى صالة العشيرة ربع ساعة بعد أذان العصر، مع إحضار اللمت.'],
-  ['مسؤول أكبي فيخف','التنسيق مع وزران العائلة على وقت إحضار العريس، وإعطاؤه التراتيب والتوجيهات، وأخذه وإرجاعه من وإلى العشيرة مع ضبط الوقت.']
+  ['مسؤول الإرشاد','مرافقة العريس والإشراف عليه قبل العرس وبعده، وتهيئته لجميع المراسيم المرتقبة، وتنظيم التراتيب والإرشادات اللازمة.','🎤'],
+  ['المرشدون المساعدون','مساندة مسؤول الإرشاد في مرافقة العريس ومتابعة كافة الترتيبات التوجيهية.','👥'],
+  ['مسؤول الشاي','متابعة تحضير الشاي في مختلف الفترات، وتنظيم فرقة التقديم، والإشراف على إعداد وغسل الأواني.','🍵'],
+  ['مسؤول وزران العائلة','التنسيق الفعال بين الوزران وأفراد العائلة، وتسهيل سبل التواصل.','🤝'],
+  ['مسؤول الغذاء','الإشراف على إعداد وجبة الغذاء ومتابعة تقديمها، ومرافقة العريس في حالة غياب المرشد.','🫕'],
+  ['مسؤول الإيقاظ','إيقاظ العريس في الوقت المحدد، فحص أشموس، ضمان لقائه مع الوالدة ووصوله إلى العشيرة مع مراعاة لباسه حسب الطقس.','⏰'],
+  ['مسؤول الفطور','الإشراف على تحضير وتوزيع الفطور الأول والثاني وتنظيم أوقات تقديمهما للمدعوين.','☕'],
+  ['مسؤول المقبرة','تنظيم ومرافقة العريس إلى المقبرة والإشراف على الترتيبات الخاصة بهذه المراسيم.','🕊️'],
+  ['مسؤول أسبارك','إشعال ماء الشاي مباشرة بعد الغذاء، وأخذ العريس إلى صالة العشيرة ربع ساعة بعد أذان العصر، مع إحضار اللمت.','🔥'],
+  ['مسؤول أكبي فيخف','التنسيق مع وزران العائلة على وقت إحضار العريس، وإعطاؤه التراتيب والتوجيهات، وأخذه وإرجاعه من وإلى العشيرة مع ضبط الوقت.','🌟']
 ];
 const defId=i=>'def'+i;
 const missingDefaults=()=>DEFAULT_TASKS.map((x,i)=>[x,i]).filter(([x,i])=>!D.tasks.some(t=>t.id===defId(i)||t.name===x[0]));
@@ -346,7 +461,7 @@ function tasksHTML(){
   return `${miss?`<div class="card"><b>📥 مسؤوليات العرس الجاهزة</b><div class="muted">إرشاد، شاي، غذاء، إيقاظ، فطور، مقبرة، أسبارك، أكبي فيخف... وغيرها بوصف كل واحدة.</div><button class="btn" data-act="seedTasks">إضافة المسؤوليات الجاهزة (${miss})</button></div>`:''}
   <div class="card"><h3 style="margin:0 0 6px">➕ مهمة جديدة</h3><div class="muted">تُكتب مرة واحدة وتبقى متاحة في كل الأعراس.</div>
   <input id="tName" placeholder="اسم المهمة... مثلا: توزيع الخبز"><input id="tDesc" placeholder="وصف المهمة (اختياري)"><button class="btn" data-act="addTask">إضافة</button></div>
-  ${D.tasks.slice().sort((a,b)=>a.order-b.order).map(t=>`<div class="card"><div class="row"><b>📋 ${esc(t.name)}</b>${t.createdBy===U.id?`<button class="btn2" data-act="delTask" data-t="${t.id}">🗑</button>`:''}</div>${t.desc?`<div class="muted">${esc(t.desc)}</div>`:''}</div>`).join('')||'<p class="muted" style="text-align:center">لا توجد مهام بعد</p>'}`;
+  ${D.tasks.slice().sort((a,b)=>a.order-b.order).map(t=>`<div class="card"><div class="row"><b>${tIcon(t)} ${esc(t.name)}</b>${t.createdBy===U.id?`<button class="btn2" data-act="delTask" data-t="${t.id}">🗑</button>`:''}</div>${t.desc?`<div class="muted">${esc(t.desc)}</div>`:''}</div>`).join('')||'<p class="muted" style="text-align:center">لا توجد مهام بعد</p>'}`;
 }
 
 // ---------- المجموعة ----------
@@ -376,17 +491,36 @@ document.addEventListener('click',async e=>{
   else if(a==='openW'){ui.wid=el.dataset.w;ui.wtab='tasks';render()}
   else if(a==='wtab'){ui.wtab=el.dataset.t;render()}
   else if(a==='send'){const i=$('msgIn'),v=i.value.trim();if(!v)return;i.value='';await postMsg('text',v)}
-  else if(a==='attach')$('fileIn').click();
+  else if(a==='attach'){$('cmenu').hidden=true;$('fileIn').click()}
   else if(a==='rec')toggleRec();
-  else if(a==='zoom'){if(el.src)window.open(el.src,'_blank')}
+  else if(a==='menu'){const mn=$('cmenu');mn.hidden=!mn.hidden}
+  else if(a==='newPoll'){$('cmenu').hidden=true;openPollSheet()}
+  else if(a==='vote'){
+    const pl=D.messages.find(x=>x.id===el.dataset.p);if(!pl)return;
+    const id=pl.id+'_'+U.id,cur=(D.votes.find(v=>v.id===id)||{}).optionIds||[],o=el.dataset.o;
+    const next=pl.multi?(cur.includes(o)?cur.filter(x=>x!==o):[...cur,o]):(cur.includes(o)?[]:[o]);
+    if(next.length)await B.set('votes',id,{pollId:pl.id,memberId:U.id,optionIds:next});else await B.del('votes',id);
+  }
+  else if(a==='addOpt'){
+    const pl=D.messages.find(x=>x.id===el.dataset.p);if(!pl)return;
+    const t=prompt('الخيار الجديد:');if(!t||!t.trim())return;
+    await B.set('messages',pl.id,{options:[...(pl.options||[]),{id:uid(),text:t.trim()}]});
+  }
+  else if(a==='shareProg'){
+    const tx=progText(wed(el.dataset.w));
+    if(navigator.share)navigator.share({text:tx}).catch(()=>{});
+    else{try{await navigator.clipboard.writeText(tx);alert('تم نسخ البرنامج')}catch(err){prompt('انسخ البرنامج:',tx)}}
+  }
+  else if(a==='postProg'){if(confirm('نشر البرنامج في دردشة المجموعة؟'))await postMsg('text',progText(wed(el.dataset.w)))}
+  else if(a==='zoom')openViewer(el.dataset.ref||el.dataset.zref);
   else if(a==='addWedding'){
     const name=$('wName').value.trim();if(!name)return alert('اكتب اسم العرس');
     const id=uid(),boss=$('wBoss').value;
-    await B.set('weddings',id,{name,date:$('wDate').value,managerId:boss,createdBy:U.id,archived:false,createdAt:Date.now()});
+    await B.set('weddings',id,{name,date:$('wDate').value,groom:$('wGroom').value.trim(),place:$('wPlace').value.trim(),house:$('wHouse').value.trim(),managerId:boss,createdBy:U.id,archived:false,createdAt:Date.now()});
     await postMsg('sys',`💍 ${U.name} أضاف عرس «${name}» والمسؤول: ${nm(boss)}`,null,true);
   }
   else if(a==='addTask'){const v=$('tName').value.trim();if(!v)return;await B.set('tasks',uid(),{name:v,desc:$('tDesc').value.trim(),createdBy:U.id,order:Date.now()})}
-  else if(a==='seedTasks'){for(const [x,i] of missingDefaults())await B.set('tasks',defId(i),{name:x[0],desc:x[1],createdBy:U.id,order:i})}
+  else if(a==='seedTasks'){for(const [x,i] of missingDefaults())await B.set('tasks',defId(i),{name:x[0],desc:x[1],icon:x[2],createdBy:U.id,order:i})}
   else if(a==='addPlaceholder'){
     const name=$('pName').value.trim();if(!name)return;
     const id=hid(name);if(D.members.some(m=>m.id===id))return alert('هذا الاسم موجود');
