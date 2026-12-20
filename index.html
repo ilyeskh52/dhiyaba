@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>الذيابا نات محرز</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Tahoma,Arial,sans-serif;background:#111;color:#fff}
+#app{height:100dvh;max-width:700px;margin:0 auto}
+.wrap{display:flex;flex-direction:column;height:100dvh}
+.page{padding:10px;overflow:auto;height:100dvh}
+header{background:#1a1a1a;padding:10px 12px;border-bottom:2px solid #ffcc00}
+header h1,header h2{margin:0;color:#ffcc00;font-size:18px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card{background:#222;padding:12px;border-radius:12px;margin-bottom:10px}
+input,select,textarea{width:100%;padding:10px;margin:4px 0;border-radius:8px;border:none;font-size:15px;font-family:inherit}
+.btn{background:#ffcc00;color:#000;padding:11px;border:none;border-radius:10px;font-weight:bold;width:100%;margin-top:5px;font-size:15px}
+.btn2{background:#333;color:#fff;padding:8px 12px;border:none;border-radius:8px;margin:3px 0;font-size:14px}
+.muted{color:#999;font-size:13px}
+.bar{background:#333;border-radius:8px;height:10px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:#ffcc00}
+.badge{padding:3px 9px;border-radius:10px;font-size:12px;font-weight:bold;white-space:nowrap}
+.ok{background:#2e7d32}.bad{background:#c62828}.go{background:#ffcc00;color:#000}.wait{background:#444}
+.body{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column}
+nav{display:flex;background:#1a1a1a;border-top:1px solid #333}
+nav button{flex:1;background:none;border:none;color:#aaa;padding:12px 2px;font-size:13px}
+nav button.on{color:#ffcc00;font-weight:bold;border-top:3px solid #ffcc00}
+.chatList{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:10px}
+.bub{max-width:80%;background:#2b2b2b;padding:7px 10px;border-radius:12px;align-self:flex-start;word-wrap:break-word}
+.bub.me{background:#6b5600;align-self:flex-end}
+.who{font-size:11px;color:#ffcc00;margin-bottom:2px}
+.time{font-size:10px;color:#aaa;margin-top:3px}
+.sys{align-self:center;background:#1d1d1d;color:#bbb;font-size:12px;padding:4px 10px;border-radius:10px;text-align:center}
+.media{max-width:100%;max-height:260px;border-radius:8px;display:block;background:#000}
+audio{max-width:100%}
+.composer{display:flex;gap:6px;align-items:center;padding:8px;background:#1a1a1a;border-top:1px solid #333}
+.composer textarea{margin:0;height:42px;resize:none;flex:1}
+.ib{background:#333;color:#fff;border:none;border-radius:50%;width:42px;height:42px;font-size:18px;flex:none}
+.ib.send{background:#ffcc00;color:#000}
+.ib.rec{background:#c62828;animation:p 1s infinite}
+@keyframes p{50%{opacity:.5}}
+.tag{display:inline-block;background:#333;padding:6px 11px;border-radius:20px;margin:3px}
+.tag.on{background:#ffcc00;color:#000}
+.mrow{background:#1b1b1b;padding:8px;border-radius:10px;margin:6px 0}
+.rng{padding:0;accent-color:#ffcc00}
+.role{font-size:11px;color:#ffcc00}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button{flex:1;background:#333;color:#fff;border:none;padding:9px;border-radius:10px}
+.seg button.on{background:#ffcc00;color:#000;font-weight:bold}
+.warn{background:#3a2e00;border:1px solid #ffcc00;border-radius:10px;padding:8px;font-size:12px;margin-bottom:8px}
+pre{white-space:pre-wrap;font-family:inherit;margin:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// =====================================================
+// إعدادات Firebase: ألصق هنا إعدادات مشروعك ليصبح التطبيق مشتركا بين الهواتف.
+// إذا تركتها null يعمل التطبيق في وضع تجريبي على هذا الجهاز فقط.
+// مثال:
+// const FIREBASE_CONFIG = { apiKey:"...", authDomain:"...", projectId:"...", storageBucket:"...", messagingSenderId:"...", appId:"..." };
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCDp7TfpCGC-azrLkLkpoq57-MzaiE4scY",
+  authDomain: "dhiyaba-nat-mahrez.firebaseapp.com",
+  projectId: "dhiyaba-nat-mahrez",
+  storageBucket: "dhiyaba-nat-mahrez.firebasestorage.app",
+  messagingSenderId: "27385381807",
+  appId: "1:27385381807:web:a1c4a2634364b25f2c255a"
+};
+// =====================================================
+
+const COLS=['members','weddings','tasks','assignments','messages','reports'];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const app=$('app');
+function hid(s){let h=5381;for(const c of s.trim().toLowerCase())h=((h<<5)+h+c.charCodeAt(0))|0;return 'm'+(h>>>0).toString(36)}
+
+// ---------- IndexedDB (للوضع التجريبي) ----------
+let idb;
+function openIDB(){return new Promise((res,rej)=>{const r=indexedDB.open('dhiyaba2',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function idbGet(s,k){return new Promise(res=>{const q=idb.transaction(s).objectStore(s).get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined)})}
+function idbSet(s,k,v){return new Promise(res=>{const tx=idb.transaction(s,'readwrite');tx.objectStore(s).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>res()})}
+
+// ---------- طبقة البيانات: محلي أو Firebase ----------
+function localBackend(code){
+  const key='data_'+code;const data={};COLS.forEach(c=>data[c]={});
+  const subs={};const bc='BroadcastChannel' in window?new BroadcastChannel('dh_'+code):null;
+  const emit=c=>(subs[c]||[]).forEach(f=>f(Object.values(data[c])));
+  const persist=async()=>{await idbSet('kv',key,data);bc&&bc.postMessage(1)};
+  async function load(){const d=await idbGet('kv',key);if(d)COLS.forEach(c=>data[c]=d[c]||{})}
+  if(bc)bc.onmessage=async()=>{await load();COLS.forEach(emit)};
+  const urls={};
+  return{
+    local:true,
+    async init(){await openIDB().then(d=>idb=d);await load()},
+    sub(c,f){(subs[c]=subs[c]||[]).push(f);f(Object.values(data[c]))},
+    async set(c,id,v){data[c][id]={...(data[c][id]||{}),...v,id};await persist();emit(c)},
+    async del(c,id){delete data[c][id];await persist();emit(c)},
+    async upload(blob){const id=uid();await idbSet('media',id,blob);return 'local:'+id},
+    async url(ref){if(!ref.startsWith('local:'))return ref;const id=ref.slice(6);if(urls[id])return urls[id];const b=await idbGet('media',id);return b?(urls[id]=URL.createObjectURL(b)):''}
+  };
+}
+async function firebaseBackend(code){
+  const load=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+  const base='https://www.gstatic.com/firebasejs/10.12.2/';
+  await load(base+'firebase-app-compat.js');await load(base+'firebase-firestore-compat.js');await load(base+'firebase-storage-compat.js');
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const fs=firebase.firestore();fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+  const st=firebase.storage();
+  const col=c=>fs.collection('groups').doc(code).collection(c);
+  return{
+    local:false,
+    async init(){},
+    sub(c,f){col(c).onSnapshot(s=>f(s.docs.map(d=>({...d.data(),id:d.id}))))},
+    set:(c,id,v)=>col(c).doc(id).set({...v,id},{merge:true}),
+    del:(c,id)=>col(c).doc(id).delete(),
+    async upload(blob){const r=st.ref(`groups/${code}/media/${uid()}`);await r.put(blob);return await r.getDownloadURL()},
+    async url(ref){return ref}
+  };
+}
+
+// ---------- الحالة ----------
+let B,U=null;
+const D={};COLS.forEach(c=>D[c]=[]);
+const ui={tab:'chat',wid:null,wtab:'tasks',drag:false,rec:null};
+let pending=false,raf=0;
+try{U=JSON.parse(localStorage.getItem('dh_user')||'null')}catch(e){}
+
+const nm=id=>(D.members.find(m=>m.id===id)||{}).name||'؟';
+const wed=id=>D.weddings.find(w=>w.id===id);
+const asg=(w,t)=>D.assignments.filter(a=>a.weddingId===w&&a.taskId===t);
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
+const taskP=(w,t)=>avg(asg(w,t).map(a=>a.pct||0));
+const hasAsg=w=>D.assignments.some(a=>a.weddingId===w);
+const wedP=w=>avg(D.tasks.filter(t=>asg(w,t.id).length).map(t=>taskP(w,t.id)));
+const memP=(w,m)=>avg(D.assignments.filter(a=>a.weddingId===w&&a.memberId===m).map(a=>a.pct||0));
+function status(p,date,has){
+  const today=new Date().toISOString().slice(0,10);
+  if(!has)return{txt:'بدون تكليف بعد',cls:'wait'};
+  if(p>=100)return{txt:'نجحنا 🎉',cls:'ok'};
+  if(date&&date<today)return{txt:'لم ننجح ❌',cls:'bad'};
+  return{txt:'في الطريق ⏳',cls:'go'};
+}
+const bar=p=>`<div class="bar"><i style="width:${p}%"></i></div>`;
+const wStatus=w=>status(wedP(w.id),w.date,hasAsg(w.id));
+
+// ---------- الانضمام ----------
+function joinHTML(){return `<div class="page">
+<header style="border-radius:14px;margin-bottom:10px;border:2px solid #ffcc00;text-align:center"><h1>🦊 الذيابا نات محرز</h1><div class="muted">دردشة المجموعة وتنظيم الأعراس</div></header>
+<div class="card"><h3 style="margin:0 0 6px">الانضمام إلى المجموعة</h3>
+<input id="jName" placeholder="اسمك (يجب أن يكون مختلفا عن بقية الأعضاء)">
+<input id="jCode" placeholder="رمز المجموعة (نفسه عند جميع الأعضاء)">
+<button class="btn" data-act="join">دخول</button>
+${FIREBASE_CONFIG?'':'<div class="warn" style="margin-top:8px">⚠️ وضع تجريبي: البيانات على هذا الجهاز فقط. للمشاركة بين الهواتف يجب ربط Firebase.</div>'}</div></div>`}
+
+async function start(){
+  try{B=FIREBASE_CONFIG?await firebaseBackend(U.code):localBackend(U.code);await B.init()}
+  catch(e){alert('تعذر الاتصال بقاعدة البيانات، سيعمل التطبيق في الوضع التجريبي.');B=localBackend(U.code);await B.init()}
+  COLS.forEach(c=>B.sub(c,arr=>onData(c,arr)));
+  await B.set('members',U.id,{name:U.name});
+  render();
+}
+function onData(c,arr){
+  D[c]=arr;
+  if(!U)return;
+  if(ui.tab==='chat'&&!ui.wid){if(c==='messages')updateChat();return}
+  schedule();
+}
+const busy=()=>{const a=document.activeElement;return ui.drag||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='range')};
+function schedule(){if(busy()){pending=true;return}cancelAnimationFrame(raf);raf=requestAnimationFrame(render)}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!busy()){pending=false;schedule()}},50));
+
+// ---------- الهيكل ----------
+const TABS=[['chat','💬 الدردشة'],['weddings','💍 الأعراس'],['tasks','📋 المهام'],['group','👥 المجموعة']];
+function render(){
+  if(!U){app.innerHTML=joinHTML();return}
+  let title,back='',extra='';
+  const w=ui.wid&&wed(ui.wid);
+  if(ui.wid&&!w)ui.wid=null;
+  if(w){const s=wStatus(w);back=`<button class="btn2" data-act="back" style="margin:0">➡</button>`;title=`💍 ${esc(w.name)}`;
+    extra=`<span class="badge ${s.cls}">${s.txt}</span>`}
+  else title=({chat:'💬 دردشة المجموعة',weddings:'💍 الأعراس',tasks:'📋 قائمة المهام',group:'👥 المجموعة'})[ui.tab];
+  app.innerHTML=`<div class="wrap"><header><div class="row">${back}<h2 style="flex:1">${title}</h2>${extra}</div></header>
+  <div class="body" id="body"></div>
+  <nav>${TABS.map(t=>`<button class="${ui.tab===t[0]&&!ui.wid?'on':''}" data-act="tab" data-tab="${t[0]}">${t[1]}</button>`).join('')}</nav></div>`;
+  const b=$('body');
+  if(w){b.innerHTML=weddingHTML(w);return}
+  if(ui.tab==='chat'){
+    b.style.padding='0';
+    b.innerHTML=`<div class="chatList" id="chatList"></div>
+    <div class="composer"><button class="ib" data-act="attach">📎</button><button class="ib" id="recBtn" data-act="rec">🎤</button>
+    <textarea id="msgIn" placeholder="اكتب رسالة للمجموعة..."></textarea><button class="ib send" data-act="send">➤</button>
+    <input type="file" id="fileIn" accept="image/*,video/*" multiple hidden></div>`;
+    updateChat();updRec();
+  } else b.innerHTML=({weddings:weddingsHTML,tasks:tasksHTML,group:groupHTML})[ui.tab]();
+}
+
+// ---------- الدردشة العامة ----------
+function msgHTML(m){
+  if(m.type==='sys')return `<div class="sys">${esc(m.text)}</div>`;
+  let body='';
+  if(m.type==='text')body=esc(m.text).replace(/\n/g,'<br>');
+  else if(m.type==='image')body=`<img class="media" data-ref="${esc(m.ref)}" data-act="zoom">`;
+  else if(m.type==='video')body=`<video class="media" data-ref="${esc(m.ref)}" controls playsinline></video>`;
+  else if(m.type==='audio')body=`<audio data-ref="${esc(m.ref)}" controls></audio>`;
+  const t=new Date(m.time).toLocaleString('ar',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'});
+  return `<div class="bub ${m.memberId===U.id?'me':''}"><div class="who">${esc(m.from)}</div>${body}<div class="time">${t}</div></div>`;
+}
+function updateChat(){
+  const l=$('chatList');if(!l)return;
+  const near=l.scrollHeight-l.scrollTop-l.clientHeight<120;
+  const msgs=D.messages.slice().sort((a,b)=>a.time-b.time).slice(-200);
+  l.innerHTML=msgs.map(msgHTML).join('')||'<p class="muted" style="text-align:center">ابدأ المحادثة 👋</p>';
+  l.querySelectorAll('[data-ref]').forEach(async el=>{el.src=await B.url(el.dataset.ref)});
+  if(near||!l.dataset.init){l.scrollTop=l.scrollHeight;l.dataset.init=1}
+}
+async function postMsg(type,text,blob,sys){
+  const msg={type:sys?'sys':type,text:text||'',memberId:sys?null:U.id,from:sys?'':U.name,time:Date.now()};
+  if(blob)msg.ref=await B.upload(blob);
+  await B.set('messages',uid(),msg);
+}
+function updRec(){const b=$('recBtn');if(!b)return;b.className='ib'+(ui.rec?' rec':'');b.textContent=ui.rec?'⏹':'🎤'}
+async function toggleRec(){
+  if(ui.rec){ui.rec.stop();return}
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mr=new MediaRecorder(st);const chunks=[];
+    mr.ondataavailable=e=>chunks.push(e.data);
+    mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());ui.rec=null;updRec();const bl=new Blob(chunks,{type:mr.mimeType||'audio/webm'});if(bl.size)postMsg('audio','',bl)};
+    mr.start();ui.rec=mr;updRec();
+  }catch(e){alert('تعذر فتح الميكروفون. تأكد من السماح به.')}
+}
+
+// ---------- الأعراس ----------
+function weddingCard(w){
+  const p=wedP(w.id),s=wStatus(w);
+  return `<div class="card"><div class="row"><b>💍 ${esc(w.name)}</b><span class="badge ${s.cls}">${s.txt}</span></div>
+  <div class="muted">${esc(w.date||'بدون تاريخ')} · 👑 المسؤول: ${esc(nm(w.managerId))}</div>${bar(p)}<div class="muted">الإنجاز ${p}%</div>
+  <button class="btn" data-act="openW" data-w="${w.id}" style="margin:0">فتح العرس</button></div>`;
+}
+function weddingsHTML(){
+  const active=D.weddings.filter(w=>!w.archived).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
+  const mine=D.weddings.filter(w=>w.archived&&w.managerId===U.id);
+  return `<div class="card"><h3 style="margin:0 0 6px">➕ إضافة عرس</h3>
+  <input id="wName" placeholder="اسم العرس... مثلا: عرس أمين"><input id="wDate" type="date">
+  <div class="muted">من هو مسؤول هذا العرس؟</div>
+  <select id="wBoss"><option value="${U.id}">أنا أتحمل المسؤولية</option>${D.members.filter(m=>m.id!==U.id).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>
+  <button class="btn" data-act="addWedding">إنشاء العرس</button></div>
+  ${active.map(weddingCard).join('')||'<p class="muted" style="text-align:center">لا توجد أعراس جارية</p>'}
+  ${mine.length?`<h3>🗃 أرشيفي</h3><div class="muted" style="margin-bottom:8px">أعراس أرشفتها وأنت مسؤولها، لا يراها غيرك.</div>${mine.map(weddingCard).join('')}`:''}`;
+}
+
+// ---------- صفحة العرس ----------
+function weddingHTML(w){
+  const boss=w.managerId===U.id;
+  let h='';
+  if(boss)h+=`<div class="seg"><button class="${ui.wtab==='tasks'?'on':''}" data-act="wtab" data-t="tasks">📋 المهام</button><button class="${ui.wtab==='report'?'on':''}" data-act="wtab" data-t="report">📑 التقرير</button></div>`;
+  if(!boss||ui.wtab==='tasks')return h+wedTasksHTML(w,boss);
+  return h+reportHTML(w);
+}
+function wedTasksHTML(w,boss){
+  const p=wedP(w.id);
+  let h=`<div class="card"><div class="row"><span>👑 المسؤول: <b>${esc(nm(w.managerId))}</b></span><span class="muted">${esc(w.date||'')}</span></div>${bar(p)}<div class="muted">الإنجاز الكلي ${p}%</div></div>`;
+  if(!D.tasks.length)return h+'<p class="muted" style="text-align:center">لا توجد مهام بعد. أضفها من تبويب «المهام».</p>';
+  if(boss)h+='<p class="muted">اضغط على أسماء الأعضاء داخل كل مهمة لتكليفهم.</p>';
+  return h+D.tasks.slice().sort((a,b)=>a.order-b.order).map(t=>{
+    const a=asg(w.id,t.id),tp=taskP(w.id,t.id),s=status(tp,w.date,a.length>0);
+    return `<div class="card"><div class="row"><b>📋 ${esc(t.name)}</b><span class="badge ${s.cls}">${s.txt}</span></div>
+    ${a.length?bar(tp)+`<div class="muted">إنجاز المهمة ${tp}%</div>`:''}
+    ${a.map(x=>{const can=x.memberId===U.id||boss;
+      return `<div class="mrow"><div class="row"><span>🦊 ${esc(nm(x.memberId))}</span><b id="v_${x.id}">${x.pct||0}%</b></div>${bar(x.pct||0)}
+      ${can?`<input type="range" class="rng" min="0" max="100" step="5" value="${x.pct||0}" data-a="${x.id}">`:''}</div>`}).join('')}
+    ${boss?`<div class="muted" style="margin-top:6px">الأعضاء:</div><div>${D.members.map(m=>`<span class="tag ${a.some(x=>x.memberId===m.id)?'on':''}" data-act="assign" data-w="${w.id}" data-t="${t.id}" data-m="${m.id}">${esc(m.name)}</span>`).join('')}</div>`:''}</div>`}).join('');
+}
+
+// ---------- التقرير (للمسؤول فقط) ----------
+function reportText(w){
+  const p=wedP(w.id),s=wStatus(w);
+  let t=`📑 تقرير عرس ${w.name}\nالتاريخ: ${w.date||'-'}\nالمسؤول: ${nm(w.managerId)}\nالنتيجة: ${s.txt} (${p}%)\n\n`;
+  D.tasks.forEach(tk=>{const a=asg(w.id,tk.id);if(!a.length)return;t+=`📋 ${tk.name}: ${taskP(w.id,tk.id)}%\n`;a.forEach(x=>t+=`   - ${nm(x.memberId)}: ${x.pct||0}%\n`)});
+  const r=D.reports.find(x=>x.id===w.id);if(r&&r.notes)t+=`\n📝 ملاحظات:\n${r.notes}`;
+  return t;
+}
+function reportHTML(w){
+  const p=wedP(w.id),s=wStatus(w);
+  const ids=[...new Set(D.assignments.filter(a=>a.weddingId===w.id).map(a=>a.memberId))];
+  const r=D.reports.find(x=>x.id===w.id)||{};
+  return `<div class="card"><div class="row"><b>📑 تقرير العرس</b><span class="badge ${s.cls}">${s.txt}</span></div>${bar(p)}<div class="muted">الإنجاز الكلي ${p}%</div></div>
+  <div class="card"><b>👥 إنجاز كل عضو</b>${ids.map(id=>`<div class="mrow"><div class="row"><span>🦊 ${esc(nm(id))}</span><b>${memP(w.id,id)}%</b></div>${bar(memP(w.id,id))}</div>`).join('')||'<div class="muted">لا يوجد تكليف بعد</div>'}</div>
+  <div class="card"><b>📋 المهام</b>${D.tasks.filter(t=>asg(w.id,t.id).length).map(t=>`<div class="mrow"><div class="row"><span>${esc(t.name)}</span><b>${taskP(w.id,t.id)}%</b></div>${bar(taskP(w.id,t.id))}</div>`).join('')||'<div class="muted">لا توجد مهام مكلّف بها</div>'}</div>
+  <div class="card"><b>📝 ملاحظات المسؤول</b><textarea id="notes" rows="4" placeholder="ما الذي جرى؟ ما الذي ينقص؟">${esc(r.notes||'')}</textarea>
+  <button class="btn" data-act="saveNotes" data-w="${w.id}">حفظ الملاحظات</button></div>
+  <div class="card"><button class="btn" data-act="share" data-w="${w.id}">📤 مشاركة التقرير كنص</button>
+  <button class="btn2" style="width:100%" data-act="archive" data-w="${w.id}">${w.archived?'↩️ إخراجه من الأرشيف':'🗃 أرشفة العرس (يبقى عندي فقط)'}</button>
+  <button class="btn2" style="width:100%;color:#ff8a80" data-act="delW" data-w="${w.id}">🗑 حذف العرس نهائيا</button></div>`;
+}
+
+// ---------- قائمة المهام الدائمة ----------
+function tasksHTML(){
+  return `<div class="card"><h3 style="margin:0 0 6px">➕ مهمة جديدة</h3><div class="muted">تُكتب مرة واحدة وتبقى متاحة في كل الأعراس.</div>
+  <input id="tName" placeholder="مثلا: توزيع الخبز، إيصال العريس..."><button class="btn" data-act="addTask">إضافة</button></div>
+  ${D.tasks.slice().sort((a,b)=>a.order-b.order).map(t=>`<div class="card row"><span>📋 ${esc(t.name)}</span>${t.createdBy===U.id?`<button class="btn2" data-act="delTask" data-t="${t.id}">🗑</button>`:''}</div>`).join('')||'<p class="muted" style="text-align:center">لا توجد مهام بعد</p>'}`;
+}
+
+// ---------- المجموعة ----------
+function groupHTML(){
+  return `<div class="card"><div class="muted">رمز المجموعة</div><div class="row"><b style="font-size:18px">${esc(U.code)}</b><button class="btn2" data-act="copyCode">نسخ</button></div>
+  <div class="muted">أعطِ هذا الرمز لباقي الأعضاء ليدخلوا نفس المجموعة.</div>
+  ${B.local?'<div class="warn" style="margin-top:8px">⚠️ وضع تجريبي: لا تظهر البيانات على هواتف الآخرين حتى يُربط Firebase.</div>':''}</div>
+  <p class="muted">الأعضاء (${D.members.length})</p>
+  ${D.members.map(m=>{const n=D.weddings.filter(w=>w.managerId===m.id&&!w.archived).length;return `<div class="card row"><span>🦊 ${esc(m.name)}${m.id===U.id?' <span class="role">(أنت)</span>':''}</span><span class="muted">${n?'مسؤول عن '+n+' عرس':''}</span></div>`}).join('')}
+  <button class="btn2" style="width:100%" data-act="leave">🚪 تسجيل الخروج</button>`;
+}
+
+// ---------- الأحداث ----------
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act;
+  if(a==='join'){
+    const name=$('jName').value.trim(),code=$('jCode').value.trim();
+    if(!name||!code)return alert('اكتب اسمك ورمز المجموعة');
+    U={id:hid(name),name,code};localStorage.setItem('dh_user',JSON.stringify(U));await start();
+  }
+  else if(a==='tab'){ui.tab=el.dataset.tab;ui.wid=null;render()}
+  else if(a==='back'){ui.wid=null;render()}
+  else if(a==='openW'){ui.wid=el.dataset.w;ui.wtab='tasks';render()}
+  else if(a==='wtab'){ui.wtab=el.dataset.t;render()}
+  else if(a==='send'){const i=$('msgIn'),v=i.value.trim();if(!v)return;i.value='';await postMsg('text',v)}
+  else if(a==='attach')$('fileIn').click();
+  else if(a==='rec')toggleRec();
+  else if(a==='zoom'){if(el.src)window.open(el.src,'_blank')}
+  else if(a==='addWedding'){
+    const name=$('wName').value.trim();if(!name)return alert('اكتب اسم العرس');
+    const id=uid(),boss=$('wBoss').value;
+    await B.set('weddings',id,{name,date:$('wDate').value,managerId:boss,createdBy:U.id,archived:false,createdAt:Date.now()});
+    await postMsg('sys',`💍 ${U.name} أضاف عرس «${name}» والمسؤول: ${nm(boss)}`,null,true);
+  }
+  else if(a==='addTask'){const v=$('tName').value.trim();if(!v)return;await B.set('tasks',uid(),{name:v,createdBy:U.id,order:Date.now()})}
+  else if(a==='delTask'){if(confirm('حذف هذه المهمة من القائمة؟'))await B.del('tasks',el.dataset.t)}
+  else if(a==='assign'){
+    const w=wed(el.dataset.w);if(!w||w.managerId!==U.id)return;
+    const id=`${el.dataset.w}_${el.dataset.t}_${el.dataset.m}`;
+    const ex=D.assignments.find(x=>x.id===id);
+    if(ex)await B.del('assignments',id);
+    else{await B.set('assignments',id,{weddingId:w.id,taskId:el.dataset.t,memberId:el.dataset.m,pct:0});
+      const t=D.tasks.find(x=>x.id===el.dataset.t);
+      await postMsg('sys',`📢 كُلّف ${nm(el.dataset.m)} بمهمة «${t?t.name:''}» في عرس ${w.name}`,null,true)}
+  }
+  else if(a==='saveNotes'){await B.set('reports',el.dataset.w,{notes:$('notes').value});alert('تم الحفظ ✅')}
+  else if(a==='share'){
+    const t=reportText(wed(el.dataset.w));
+    if(navigator.share)navigator.share({text:t}).catch(()=>{});
+    else{try{await navigator.clipboard.writeText(t);alert('تم نسخ التقرير')}catch(err){prompt('انسخ التقرير:',t)}}
+  }
+  else if(a==='archive'){const w=wed(el.dataset.w);await B.set('weddings',w.id,{archived:!w.archived});if(!w.archived){ui.wid=null}}
+  else if(a==='delW'){
+    if(!confirm('حذف العرس وكل تكليفاته نهائيا؟'))return;
+    const id=el.dataset.w;
+    for(const x of D.assignments.filter(x=>x.weddingId===id))await B.del('assignments',x.id);
+    await B.del('reports',id);await B.del('weddings',id);ui.wid=null;
+  }
+  else if(a==='copyCode'){try{await navigator.clipboard.writeText(U.code);alert('تم نسخ الرمز')}catch(err){prompt('الرمز:',U.code)}}
+  else if(a==='leave'){if(confirm('تسجيل الخروج من هذا الجهاز؟')){localStorage.removeItem('dh_user');location.reload()}}
+});
+document.addEventListener('pointerdown',e=>{if(e.target.classList&&e.target.classList.contains('rng'))ui.drag=true});
+document.addEventListener('pointerup',()=>{if(ui.drag){ui.drag=false;setTimeout(()=>{if(pending){pending=false;schedule()}},100)}});
+document.addEventListener('input',e=>{
+  const r=e.target;
+  if(r.classList&&r.classList.contains('rng')){const l=$('v_'+r.dataset.a);if(l)l.textContent=r.value+'%'}
+});
+document.addEventListener('change',async e=>{
+  const el=e.target;
+  if(el.classList&&el.classList.contains('rng')){ui.drag=false;await B.set('assignments',el.dataset.a,{pct:+el.value})}
+  else if(el.id==='fileIn'){for(const f of el.files)await postMsg(f.type.startsWith('video')?'video':'image','',f);el.value=''}
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.id==='msgIn'&&e.key==='Enter'&&!e.shiftKey&&window.innerWidth>700){e.preventDefault();document.querySelector('[data-act=send]').click()}
+});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(U)start();else render();
+</script>
+</body>
+</html>
