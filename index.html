@@ -646,7 +646,8 @@ function groupHTML(){
   <p class="muted">الأعضاء (${D.members.length})</p>
   ${D.members.map(m=>{const n=D.weddings.filter(w=>w.managerId===m.id&&!w.archived).length;const wait=m.placeholder&&m.id!==U.id;
     return `<div class="card row"><span>🦊 ${esc(m.name)}${m.id===U.id?' <span class="role">(أنت)</span>':''}${wait?' <span class="role">(لم ينضم بعد)</span>':''}</span>${wait?`<button class="btn2" data-act="claim" data-m="${m.id}">هذا أنا</button>`:`<span class="muted">${n?'مسؤول عن '+n+' عرس':''}</span>`}</div>`}).join('')}
-  <button class="btn2" style="width:100%" data-act="leave">🚪 تسجيل الخروج</button>`;
+  <button class="btn2" style="width:100%" data-act="leave">🚪 تسجيل الخروج</button>
+  <div class="muted" style="text-align:center;margin-top:10px">إصدار التطبيق ${BUILD}</div>`;
 }
 
 // ---------- الأحداث ----------
@@ -755,7 +756,19 @@ document.addEventListener('keydown',e=>{
   if(e.target.id==='msgIn'&&e.key==='Enter'&&!e.shiftKey&&window.innerWidth>700){e.preventDefault();document.querySelector('[data-act=send]').click()}
 });
 
+const BUILD='2026-12-21.6';
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// تحديث ذاتي: إذا وُجدت نسخة أحدث على الخادم نمسح الكاش ونعيد التحميل
+(async()=>{try{
+  const t=await (await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'})).text();
+  const m=t.match(/const BUILD='([^']+)'/);
+  if(m&&m[1]!==BUILD&&!sessionStorage.getItem('dh_reloaded')){
+    sessionStorage.setItem('dh_reloaded','1');
+    if(window.caches)for(const k of await caches.keys())await caches.delete(k);
+    const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();
+    location.reload();
+  }
+}catch(e){}})();
 if(U)start();else render();
 </script>
 </body>
