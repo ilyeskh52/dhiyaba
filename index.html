@@ -386,10 +386,13 @@ function loadLeaflet(){
 }
 const MAP_SRC={
   street:[
+    {url:'https://mt{s}.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}',o:{subdomains:'0123',maxZoom:21,maxNativeZoom:20,attribution:'© Google'}},
     {url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',o:{subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap © CARTO'}},
     {url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',o:{maxZoom:19,detectRetina:true,attribution:'© OpenStreetMap'}}
   ],
   sat:[
+    {url:'https://mt{s}.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}',o:{subdomains:'0123',maxZoom:21,maxNativeZoom:20,attribution:'© Google'}},
+    {url:'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',o:{subdomains:'0123',maxZoom:21,maxNativeZoom:20,attribution:'© Google'}},
     {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',o:{maxZoom:20,maxNativeZoom:19,attribution:'© Esri'}},
     {url:'https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',o:{maxZoom:20,maxNativeZoom:18,attribution:'© Esri'}}
   ]
