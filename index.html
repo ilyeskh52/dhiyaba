@@ -487,9 +487,10 @@ function taskCard(w,t,boss){
   return `<div class="card"><div class="row"><b>${tIcon(t)} ${esc(t.name)}</b>${a.length?`<span class="badge ${s.cls}">${s.txt}</span>`:''}</div>
   ${t.desc?`<div class="muted">${esc(t.desc)}</div>`:''}
   ${a.length?bar(tp)+`<div class="muted">إنجاز المهمة ${tp}%</div>`:''}
-  ${a.map(x=>{const can=x.memberId===U.id||boss;
-    return `<div class="mrow"><div class="row"><span>🦊 ${esc(nm(x.memberId))}</span><b id="v_${x.id}">${x.pct||0}%</b></div>${bar(x.pct||0)}
-    ${can?`<input type="range" class="rng" min="0" max="100" step="5" value="${x.pct||0}" data-a="${x.id}">`:''}</div>`}).join('')}
+  ${a.map(x=>{const mine=x.memberId===U.id;
+    return `<div class="mrow"><div class="row"><span>🦊 ${esc(nm(x.memberId))} ${x.done?'<span class="badge ok">✅ أنهى المهمة</span>':''}</span><b id="v_${x.id}">${x.pct||0}%</b></div>${bar(x.pct||0)}
+    ${boss?`<div class="muted">تقييمك للإنجاز${x.done?'':' (لم يُنهِ العضو مهمته بعد)'}:</div><input type="range" class="rng" min="0" max="100" step="5" value="${x.pct||0}" data-a="${x.id}">`:''}
+    ${mine?`<button class="btn2" data-act="done" data-a="${x.id}" style="margin-top:6px;width:100%">${x.done?'↩️ لم أنهِ بعد (تراجع)':'✅ أنهيت مهمتي'}</button>`:''}</div>`}).join('')}
   ${boss?`<div class="muted" style="margin-top:6px">اضغط لتكليف الأعضاء:</div><div>${D.members.map(m=>`<span class="tag ${a.some(x=>x.memberId===m.id)?'on':''}" data-act="assign" data-w="${w.id}" data-t="${t.id}" data-m="${m.id}">${esc(m.name)}</span>`).join('')}</div>`:''}</div>`;
 }
 function wedTasksHTML(w,boss){
@@ -658,6 +659,12 @@ document.addEventListener('click',async e=>{
     else{await B.set('assignments',id,{weddingId:w.id,taskId:el.dataset.t,memberId:el.dataset.m,pct:0});
       const t=D.tasks.find(x=>x.id===el.dataset.t);
       await postMsg('sys',`📢 كُلّف ${nm(el.dataset.m)} بمهمة «${t?t.name:''}» في عرس ${w.name}`,null,true)}
+  }
+  else if(a==='done'){
+    const x=D.assignments.find(q=>q.id===el.dataset.a);if(!x||x.memberId!==U.id)return;
+    const w=wed(x.weddingId),t=D.tasks.find(q=>q.id===x.taskId);
+    await B.set('assignments',x.id,{done:!x.done});
+    if(!x.done)await postMsg('sys',`✅ ${U.name} أنهى مهمة «${t?t.name:''}» في ${w?w.name:'العرس'} — بانتظار تقييم المسؤول`,null,true);
   }
   else if(a==='saveNotes'){await B.set('reports',el.dataset.w,{notes:$('notes').value});alert('تم الحفظ ✅')}
   else if(a==='share'){
