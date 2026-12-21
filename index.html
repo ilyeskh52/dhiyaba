@@ -154,6 +154,19 @@ nav button.on::before{width:30px;height:3px;border-radius:0 0 6px 6px;box-shadow
 .ti{width:38px;height:38px;border-radius:12px;background:rgba(244,196,48,.12);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
 .tc>.row b{font-size:16px}
 .mav{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#2c2c35,#202027);border:1px solid var(--line);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none}
+
+.mw{display:flex;align-items:flex-end;gap:8px;align-self:flex-start;max-width:88%}
+.mw.mine{align-self:flex-end}
+.mw .bub{align-self:auto;max-width:100%;min-width:0}
+.mw .mav{width:30px;height:30px;margin-bottom:2px}
+.bub .who{font-size:12px;color:var(--gold)}
+.dsep{align-self:center;margin:6px 0 2px}
+.dsep span{background:#17171d;border:1px solid var(--line);color:var(--muted);font-size:12px;padding:3px 14px;border-radius:10px}
+.composer{padding:10px 12px;gap:8px}
+.composer textarea{border-radius:16px}
+.ib{border-radius:14px}
+.ib.send{border-radius:14px}
+.hd .av{box-shadow:0 0 0 2px rgba(244,196,48,.35)}
 </style>
 </head>
 <body>
@@ -326,8 +339,11 @@ function msgHTML(m){
   else if(m.type==='video')body=`<div class="vthumb" data-act="zoom" data-zref="${esc(m.ref)}"><video class="media" data-ref="${esc(m.ref)}" muted playsinline preload="metadata"></video><span class="play">▶</span></div>`;
   else if(m.type==='audio')body=`<audio data-ref="${esc(m.ref)}" controls></audio>`;
   else if(m.type==='poll')body=pollHTML(m);
-  const t=new Date(m.time).toLocaleString('ar',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'});
-  return `<div class="bub ${m.type==='poll'?'wide':mine?'me':''}"><div class="who">${esc(m.from)}</div>${body}<div class="time">${t}</div></div>`;
+  const t=new Date(m.time).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
+  const poll=m.type==='poll';
+  const bub=`<div class="bub ${poll?'wide':mine?'me':''}"><div class="who">${esc(m.from)}</div>${body}<div class="time">${t}${mine?' ✓':''}</div></div>`;
+  if(poll)return bub;
+  return `<div class="mw ${mine?'mine':''}">${mine?'':`<span class="mav">${esc((m.from||'؟').trim().charAt(0))}</span>`}${bub}</div>`;
 }
 function openViewer(ref){
   const list=D.messages.filter(m=>m.type==='image'||m.type==='video').sort((a,b)=>a.time-b.time);
@@ -373,7 +389,9 @@ function updateChat(){
   const l=$('chatList');if(!l)return;
   const near=l.scrollHeight-l.scrollTop-l.clientHeight<120;
   const msgs=D.messages.slice().sort((a,b)=>a.time-b.time).slice(-200);
-  l.innerHTML=msgs.map(msgHTML).join('')||'<p class="muted" style="text-align:center">ابدأ المحادثة 👋</p>';
+  const dayLbl=ts=>{const d=new Date(ts),n=new Date(),k=x=>x.toDateString();if(k(d)===k(n))return 'اليوم';const y=new Date(n);y.setDate(n.getDate()-1);if(k(d)===k(y))return 'أمس';return d.toLocaleDateString('ar',{day:'numeric',month:'long'})};
+  let lastDay='';
+  l.innerHTML=msgs.map(m=>{const dk=new Date(m.time).toDateString();let pre='';if(dk!==lastDay){lastDay=dk;pre=`<div class="dsep"><span>${dayLbl(m.time)}</span></div>`}return pre+msgHTML(m)}).join('')||'<p class="muted" style="text-align:center">ابدأ المحادثة 👋</p>';
   l.querySelectorAll('[data-ref]').forEach(async el=>{const u=await B.url(el.dataset.ref);el.src=el.tagName==='VIDEO'?u+'#t=0.1':u});
   if(near||!l.dataset.init){l.scrollTop=l.scrollHeight;l.dataset.init=1}
 }
@@ -756,7 +774,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.id==='msgIn'&&e.key==='Enter'&&!e.shiftKey&&window.innerWidth>700){e.preventDefault();document.querySelector('[data-act=send]').click()}
 });
 
-const BUILD='2026-12-21.6';
+const BUILD='2026-12-21.7';
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // تحديث ذاتي: إذا وُجدت نسخة أحدث على الخادم نمسح الكاش ونعيد التحميل
 (async()=>{try{
