@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>الذيابا نات محرز</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#f9fafb">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('dh_theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
 <style>
 :root{--bg:#0d0d0f;--card:#16161a;--card2:#1e1e23;--line:#2a2a31;--gold:#ffcc00;--gold2:#f5a800;--text:#f5f5f7;--muted:#9b9ba6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -167,6 +168,64 @@ nav button.on::before{width:30px;height:3px;border-radius:0 0 6px 6px;box-shadow
 .ib{border-radius:14px}
 .ib.send{border-radius:14px}
 .hd .av{box-shadow:0 0 0 2px rgba(244,196,48,.35)}
+
+/* ===== الثيم الفاتح بأسلوب SaaS (مطابق لتصميم Subframe) ===== */
+html[data-theme=light]{--bg:#f9fafb;--card:#fff;--card2:#f3f4f6;--line:#e5e7eb;--text:#111827;--muted:#6b7280;--gold:#2563eb;--gold2:#1d4ed8;color-scheme:light}
+html[data-theme=light] body{background:#f9fafb}
+html[data-theme=light] #app{background:#f9fafb}
+html[data-theme=light] header{background:#fff;box-shadow:none;border-bottom:1px solid var(--line)}
+html[data-theme=light] header h2{background:none;-webkit-text-fill-color:#111827;color:#111827}
+html[data-theme=light] .card,html[data-theme=light] .stat{background:#fff;box-shadow:0 1px 3px rgba(16,24,40,.08);border:1px solid var(--line)}
+html[data-theme=light] input,html[data-theme=light] select,html[data-theme=light] textarea{background:#fff;color:#111827;border-color:#d1d5db}
+html[data-theme=light] ::placeholder{color:#9ca3af}
+html[data-theme=light] select option{background:#fff}
+html[data-theme=light] .btn{background:#2563eb;color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.28)}
+html[data-theme=light] .btn2{background:#fff;color:#111827;border:1px solid var(--line)}
+html[data-theme=light] .btn2:active{background:#f3f4f6}
+html[data-theme=light] .bar,html[data-theme=light] .ring{--t:#e5e7eb}
+html[data-theme=light] .bar{background:#e5e7eb}
+html[data-theme=light] .bar i{background:#2563eb;box-shadow:none}
+html[data-theme=light] .bar.full i{background:linear-gradient(90deg,#16a34a,#22c55e)}
+html[data-theme=light] .ring{background:conic-gradient(#2563eb calc(var(--p)*1%),#e5e7eb 0)}
+html[data-theme=light] .ring b{background:#fff;color:#111827}
+html[data-theme=light] .ok{background:#dcfce7;color:#15803d;border:1px solid #86efac}
+html[data-theme=light] .bad{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}
+html[data-theme=light] .wait{background:#f3f4f6;color:#6b7280;border:1px solid var(--line)}
+html[data-theme=light] .go{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+html[data-theme=light] nav{background:#fff;border-top:1px solid var(--line)}
+html[data-theme=light] nav button{color:#6b7280}
+html[data-theme=light] nav button.on{color:#2563eb}
+html[data-theme=light] nav button.on::before{background:#2563eb;box-shadow:none}
+html[data-theme=light] .chatList{background:#f9fafb}
+html[data-theme=light] .bub{background:#262626;color:#fff;box-shadow:none}
+html[data-theme=light] .bub .who{color:#fde047}
+html[data-theme=light] .bub .time{color:#a3a3a3}
+html[data-theme=light] .bub.me{background:#facc15;color:#1a1300}
+html[data-theme=light] .bub.me .who{color:#713f12}
+html[data-theme=light] .bub.me .time{color:#713f12}
+html[data-theme=light] .bub.wide{background:#fff;color:#111827;border:1px solid var(--line);box-shadow:0 1px 3px rgba(16,24,40,.08)}
+html[data-theme=light] .bub.wide .who{color:#6b7280}
+html[data-theme=light] .bub.wide .time{color:#9ca3af}
+html[data-theme=light] .sys{background:#f3f4f6;color:#6b7280;border-color:#e5e7eb}
+html[data-theme=light] .dsep span{background:#fff;color:#6b7280}
+html[data-theme=light] .composer{background:#fff;border-top:1px solid var(--line)}
+html[data-theme=light] .ib{background:#f3f4f6;color:#374151;border-color:#e5e7eb}
+html[data-theme=light] .ib.send{background:#facc15;color:#1a1300}
+html[data-theme=light] .mrow{background:#f9fafb;border-color:#e5e7eb}
+html[data-theme=light] .seg{background:#f3f4f6;border-color:#e5e7eb}
+html[data-theme=light] .seg button{color:#6b7280}
+html[data-theme=light] .seg button.on{background:#2563eb;color:#fff}
+html[data-theme=light] .stat i,html[data-theme=light] .ti{background:#eff6ff}
+html[data-theme=light] .mav{background:#dbeafe;color:#1d4ed8;border-color:#bfdbfe}
+html[data-theme=light] .av{background:#facc15}
+html[data-theme=light] .av2{background:#e5e7eb;color:#374151;border-color:#fff}
+html[data-theme=light] .sheet,html[data-theme=light] .menu{background:#fff;color:#111827}
+html[data-theme=light] .menu button:active{background:#f3f4f6}
+html[data-theme=light] .warn{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+html[data-theme=light] .pc{border-color:#9ca3af}
+html[data-theme=light] .sec{color:#111827}
+html[data-theme=light] .kv{border-color:#f3f4f6}
+@media (min-width:701px){html[data-theme=light] #app{box-shadow:0 0 40px rgba(16,24,40,.08)}}
 </style>
 </head>
 <body>
@@ -665,6 +724,7 @@ function groupHTML(){
   ${D.members.map(m=>{const n=D.weddings.filter(w=>w.managerId===m.id&&!w.archived).length;const wait=m.placeholder&&m.id!==U.id;
     return `<div class="card row"><span>🦊 ${esc(m.name)}${m.id===U.id?' <span class="role">(أنت)</span>':''}${wait?' <span class="role">(لم ينضم بعد)</span>':''}</span>${wait?`<button class="btn2" data-act="claim" data-m="${m.id}">هذا أنا</button>`:`<span class="muted">${n?'مسؤول عن '+n+' عرس':''}</span>`}</div>`}).join('')}
   <button class="btn2" style="width:100%" data-act="leave">🚪 تسجيل الخروج</button>
+  <button class="btn2" style="width:100%;margin-top:8px" data-act="theme">${document.documentElement.dataset.theme==='light'?'🌙 الوضع الليلي':'☀️ الوضع الفاتح'}</button>
   <div class="muted" style="text-align:center;margin-top:10px">إصدار التطبيق ${BUILD}</div>`;
 }
 
@@ -757,6 +817,7 @@ document.addEventListener('click',async e=>{
     await B.del('reports',id);await B.del('weddings',id);ui.wid=null;
   }
   else if(a==='copyCode'){try{await navigator.clipboard.writeText(U.code);alert('تم نسخ الرمز')}catch(err){prompt('الرمز:',U.code)}}
+  else if(a==='theme'){const n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;try{localStorage.setItem('dh_theme',n)}catch(e){}render()}
   else if(a==='leave'){if(confirm('تسجيل الخروج من هذا الجهاز؟')){localStorage.removeItem('dh_user');location.reload()}}
 });
 document.addEventListener('pointerdown',e=>{if(e.target.classList&&e.target.classList.contains('rng'))ui.drag=true});
@@ -774,7 +835,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.id==='msgIn'&&e.key==='Enter'&&!e.shiftKey&&window.innerWidth>700){e.preventDefault();document.querySelector('[data-act=send]').click()}
 });
 
-const BUILD='2026-12-21.7';
+const BUILD='2026-12-21.8';
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // تحديث ذاتي: إذا وُجدت نسخة أحدث على الخادم نمسح الكاش ونعيد التحميل
 (async()=>{try{
