@@ -78,6 +78,10 @@ audio{max-width:100%;height:38px}
 pre{white-space:pre-wrap;font-family:inherit;margin:0}
 .hd{display:flex;align-items:center;gap:10px}
 .av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#ffd93d,#f5a800);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.stat i{font-style:normal;font-size:20px}.stat b{font-size:26px;font-weight:800;color:var(--text);line-height:1.1}.stat span{font-size:12px;color:var(--muted)}
+.addw summary{cursor:pointer;font-weight:800;font-size:16px;list-style:none}.addw[open] summary{margin-bottom:8px}.addw summary::-webkit-details-marker{display:none}
 .sec{color:var(--gold);margin:16px 2px 8px;font-size:16px}
 .bub.wide{max-width:94%;width:94%}
 .poll{min-width:230px}
@@ -354,11 +358,18 @@ function weddingCard(w){
 function weddingsHTML(){
   const active=D.weddings.filter(w=>!w.archived).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
   const mine=D.weddings.filter(w=>w.archived&&w.managerId===U.id);
-  return `<div class="card"><h3 style="margin:0 0 6px">➕ إضافة عرس</h3>
+  const avgP=active.length?Math.round(active.reduce((a,w)=>a+wedP(w.id),0)/active.length):0;
+  const open=D.assignments.filter(a=>active.some(w=>w.id===a.weddingId)&&!a.done).length;
+  const stats=`<div class="stats">
+    <div class="stat"><i>📅</i><b>${active.length}</b><span>أعراس جارية</span></div>
+    <div class="stat"><i>✅</i><b>${avgP}%</b><span>متوسط الإنجاز</span></div>
+    <div class="stat"><i>📋</i><b>${open}</b><span>مهام لم تنته</span></div>
+    <div class="stat"><i>👥</i><b>${D.members.length}</b><span>عضوا في المجموعة</span></div></div>`;
+  return stats+`<details class="card addw"${active.length?'':' open'}><summary>➕ إضافة عرس</summary>
   <input id="wGroom" placeholder="اسم العريس"><input id="wDate" type="date"><input id="wPlace" placeholder="المكان (مثلا: عشيرة آت باخة)"><div class="row" style="gap:6px"><input id="wHouse" placeholder="منزل العريس" style="flex:1"><button class="btn2" data-act="pickLoc" style="white-space:nowrap">📍 الخريطة</button></div><div class="muted" id="locState">${ui.newLoc?'✅ تم تحديد الموقع على الخريطة':''}</div>
   <div class="muted">من هو مسؤول هذا العرس؟</div>
   <select id="wBoss"><option value="${U.id}">أنا أتحمل المسؤولية</option>${D.members.filter(m=>m.id!==U.id).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>
-  <button class="btn" data-act="addWedding">إنشاء العرس</button></div>
+  <button class="btn" data-act="addWedding">إنشاء العرس</button></details>
   ${active.map(weddingCard).join('')||'<p class="muted" style="text-align:center">لا توجد أعراس جارية</p>'}
   ${mine.length?`<h3>🗃 أرشيفي</h3><div class="muted" style="margin-bottom:8px">أعراس أرشفتها وأنت مسؤولها، لا يراها غيرك.</div>${mine.map(weddingCard).join('')}`:''}`;
 }
