@@ -183,7 +183,7 @@ async function firebaseBackend(code){
 // ---------- الحالة ----------
 let B,U=null;
 const D={};COLS.forEach(c=>D[c]=[]);
-const ui={tab:'chat',wid:null,wtab:'tasks',drag:false,rec:null};
+const ui={tab:'chat',wid:null,wtab:'tasks',drag:false,rec:null,newLoc:null};
 let pending=false,raf=0;
 try{U=JSON.parse(localStorage.getItem('dh_user')||'null')}catch(e){}
 
@@ -270,7 +270,7 @@ function msgHTML(m){
   if(m.type==='sys')return `<div class="sys">${esc(m.text)}</div>`;
   const mine=m.memberId===U.id;
   let body='';
-  if(m.type==='text')body=esc(m.text).replace(/\n/g,'<br>');
+  if(m.type==='text')body=esc(m.text).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">$1</a>').replace(/\n/g,'<br>');
   else if(m.type==='image')body=`<img class="media" data-ref="${esc(m.ref)}" data-act="zoom">`;
   else if(m.type==='video')body=`<div class="vthumb" data-act="zoom" data-zref="${esc(m.ref)}"><video class="media" data-ref="${esc(m.ref)}" muted playsinline preload="metadata"></video><span class="play">▶</span></div>`;
   else if(m.type==='audio')body=`<audio data-ref="${esc(m.ref)}" controls></audio>`;
@@ -354,7 +354,7 @@ function weddingsHTML(){
   const active=D.weddings.filter(w=>!w.archived).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
   const mine=D.weddings.filter(w=>w.archived&&w.managerId===U.id);
   return `<div class="card"><h3 style="margin:0 0 6px">➕ إضافة عرس</h3>
-  <input id="wName" placeholder="اسم العرس... مثلا: عرس أمين"><input id="wGroom" placeholder="اسم العريس"><input id="wDate" type="date"><input id="wPlace" placeholder="المكان (مثلا: عشيرة آت باخة)"><input id="wHouse" placeholder="دار العرس">
+  <input id="wGroom" placeholder="اسم العريس"><input id="wDate" type="date"><input id="wPlace" placeholder="المكان (مثلا: عشيرة آت باخة)"><div class="row" style="gap:6px"><input id="wHouse" placeholder="منزل العريس" style="flex:1"><button class="btn2" data-act="pickLoc" style="white-space:nowrap">📍 الخريطة</button></div><div class="muted" id="locState">${ui.newLoc?'✅ تم تحديد الموقع على الخريطة':''}</div>
   <div class="muted">من هو مسؤول هذا العرس؟</div>
   <select id="wBoss"><option value="${U.id}">أنا أتحمل المسؤولية</option>${D.members.filter(m=>m.id!==U.id).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>
   <button class="btn" data-act="addWedding">إنشاء العرس</button></div>
@@ -369,6 +369,56 @@ function weddingHTML(w){
   if(boss)h+=`<div class="seg"><button class="${ui.wtab==='tasks'?'on':''}" data-act="wtab" data-t="tasks">📋 المهام</button><button class="${ui.wtab==='report'?'on':''}" data-act="wtab" data-t="report">📑 التقرير</button></div>`;
   if(!boss||ui.wtab==='tasks')return h+wedTasksHTML(w,boss);
   return h+reportHTML(w);
+}
+const ea=u=>u.replace(/&/g,'&amp;');
+const dirURL=w=>'https://www.google.com/maps/dir/?api=1&destination='+w.lat+','+w.lng+'&travelmode=driving';
+const mapURL=w=>'https://www.google.com/maps/search/?api=1&query='+w.lat+','+w.lng;
+let leafletReady=null;
+function loadLeaflet(){
+  if(window.L)return Promise.resolve();
+  if(leafletReady)return leafletReady;
+  leafletReady=new Promise((res,rej)=>{
+    const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(css);
+    const sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.onload=res;sc.onerror=()=>{leafletReady=null;rej()};document.head.appendChild(sc);
+  });
+  return leafletReady;
+}
+async function openMapPicker(init){
+  const bg=document.createElement('div');bg.className='sheetbg';
+  bg.innerHTML=`<div class="sheet"><div class="row"><h3 style="margin:0">📍 موقع منزل العريس</h3><button class="btn2" data-m="close">✕</button></div>
+  <div class="muted">اضغط على الخريطة أو اسحب العلامة لتضعها بدقة على المنزل. استعمل القمر الصناعي لترى البيوت.</div>
+  <div id="mapBox" style="height:52vh;border-radius:14px;margin:8px 0;overflow:hidden;background:#222;direction:ltr"></div>
+  <div class="row"><button class="btn2" data-m="me">📍 موقعي الحالي</button><button class="btn2" data-m="sat">🛰️ قمر صناعي</button></div>
+  <div class="muted" id="mapCoord" style="margin:6px 0"></div>
+  <button class="btn" data-m="ok" style="margin-top:0">✅ تأكيد الموقع</button></div>`;
+  document.body.appendChild(bg);
+  try{await loadLeaflet()}catch(e){bg.remove();alert('تعذر تحميل الخريطة، تأكد من الاتصال بالإنترنت.');return null}
+  return new Promise(resolve=>{
+    const L=window.L;let pos=init?[init.lat,init.lng]:null,marker=null,isSat=false;
+    const map=L.map(bg.querySelector('#mapBox')).setView(pos||[28,2.6],pos?17:5);
+    const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'});
+    const setPos=(lat,lng)=>{
+      pos=[lat,lng];
+      if(!marker){marker=L.marker(pos,{draggable:true}).addTo(map);marker.on('dragend',()=>{const q=marker.getLatLng();setPos(q.lat,q.lng)})}else marker.setLatLng(pos);
+      bg.querySelector('#mapCoord').textContent='الإحداثيات: '+lat.toFixed(6)+' , '+lng.toFixed(6);
+    };
+    const locate=silent=>{
+      if(!navigator.geolocation){if(!silent)alert('الجهاز لا يدعم تحديد الموقع');return}
+      navigator.geolocation.getCurrentPosition(q=>{map.setView([q.coords.latitude,q.coords.longitude],18);setPos(q.coords.latitude,q.coords.longitude)},()=>{if(!silent)alert('تعذر تحديد موقعك. فعّل الموقع (GPS) واسمح للمتصفح به.')},{enableHighAccuracy:true,timeout:15000});
+    };
+    if(pos)setPos(pos[0],pos[1]);else locate(true);
+    map.on('click',e=>setPos(e.latlng.lat,e.latlng.lng));
+    setTimeout(()=>map.invalidateSize(),250);
+    bg.onclick=e=>{
+      if(e.target===bg){bg.remove();resolve(null);return}
+      const b=e.target.closest('[data-m]');if(!b)return;const d=b.dataset.m;
+      if(d==='close'){bg.remove();resolve(null)}
+      else if(d==='me')locate(false);
+      else if(d==='sat'){isSat=!isSat;if(isSat){map.removeLayer(street);sat.addTo(map);b.textContent='🗺️ خريطة'}else{map.removeLayer(sat);street.addTo(map);b.textContent='🛰️ قمر صناعي'}}
+      else if(d==='ok'){if(!pos)return alert('اضغط على الخريطة لتحديد الموقع');bg.remove();resolve({lat:+pos[0].toFixed(6),lng:+pos[1].toFixed(6)})}
+    };
+  });
 }
 const tIcon=t=>t.icon||((DEFAULT_TASKS.find(x=>x[0]===t.name)||[])[2])||'📋';
 function fmtDate(d){if(!d)return'';try{return new Date(d+'T12:00:00').toLocaleDateString('ar-DZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}}
@@ -390,7 +440,9 @@ function wedTasksHTML(w,boss){
   ${w.groom?`<div>👑 العريس: <b>${esc(w.groom)}</b></div>`:''}
   ${w.date?`<div>📅 ${esc(fmtDate(w.date))}</div>`:''}
   ${w.place?`<div>📍 المكان: ${esc(w.place)}</div>`:''}
-  ${w.house?`<div>🏠 دار العرس: ${esc(w.house)}</div>`:''}
+  ${w.house?`<div>🏠 منزل العريس: ${esc(w.house)}</div>`:''}
+  ${w.lat!=null?`<div class="row" style="gap:6px;margin-top:8px"><a class="btn" style="display:block;margin:0;flex:1;text-align:center;text-decoration:none" href="${ea(dirURL(w))}" target="_blank" rel="noopener">🧭 الاتجاه إلى منزل العريس</a><a class="btn2" style="margin:0;text-decoration:none" href="${ea(mapURL(w))}" target="_blank" rel="noopener">🗺️ عرض</a></div>`:''}
+  ${boss?`<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn2" data-act="editLoc" data-w="${w.id}">📍 ${w.lat!=null?'تعديل':'تحديد'} موقع المنزل</button>${w.lat!=null?`<button class="btn2" data-act="postLoc" data-w="${w.id}">📢 إرسال الموقع للمجموعة</button>`:''}</div>`:''}
   <div>👔 مسؤول العرس: <b>${esc(nm(w.managerId))}</b></div>
   ${bar(p)}<div class="muted">الإنجاز الكلي ${p}%</div></div>`;
   if(!tasks.length)return h+'<p class="muted" style="text-align:center">لا توجد مهام بعد. أضفها من تبويب «المهام».</p>';
@@ -404,7 +456,8 @@ function progText(w){
   if(w.groom)t+='👑 العريس: '+w.groom+'\n';
   if(w.date)t+='📅 التاريخ: '+fmtDate(w.date)+'\n';
   if(w.place)t+='📍 المكان: '+w.place+'\n';
-  if(w.house)t+='🏠 دار العرس: '+w.house+'\n';
+  if(w.house)t+='🏠 منزل العريس: '+w.house+'\n';
+  if(w.lat!=null)t+='🗺️ موقع المنزل على الخريطة: '+mapURL(w)+'\n';
   t+='\n🌟 طاقم التنظيم والمسؤوليات المنجزة\n👔 مسؤول العرس: '+nm(w.managerId)+'\n';
   const tasks=sortedTasks();
   tasks.filter(tk=>asg(w.id,tk.id).length).forEach(tk=>{t+='\n'+tIcon(tk)+' '+tk.name+': '+asg(w.id,tk.id).map(x=>nm(x.memberId)).join(' / ')+'\n'+(tk.desc?'('+tk.desc+')\n':'')});
@@ -458,10 +511,11 @@ const defId=i=>'def'+i;
 const missingDefaults=()=>DEFAULT_TASKS.map((x,i)=>[x,i]).filter(([x,i])=>!D.tasks.some(t=>t.id===defId(i)||t.name===x[0]));
 function tasksHTML(){
   const miss=missingDefaults().length;
-  return `${miss?`<div class="card"><b>📥 مسؤوليات العرس الجاهزة</b><div class="muted">إرشاد، شاي، غذاء، إيقاظ، فطور، مقبرة، أسبارك، أكبي فيخف... وغيرها بوصف كل واحدة.</div><button class="btn" data-act="seedTasks">إضافة المسؤوليات الجاهزة (${miss})</button></div>`:''}
-  <div class="card"><h3 style="margin:0 0 6px">➕ مهمة جديدة</h3><div class="muted">تُكتب مرة واحدة وتبقى متاحة في كل الأعراس.</div>
-  <input id="tName" placeholder="اسم المهمة... مثلا: توزيع الخبز"><input id="tDesc" placeholder="وصف المهمة (اختياري)"><button class="btn" data-act="addTask">إضافة</button></div>
-  ${D.tasks.slice().sort((a,b)=>a.order-b.order).map(t=>`<div class="card"><div class="row"><b>${tIcon(t)} ${esc(t.name)}</b>${t.createdBy===U.id?`<button class="btn2" data-act="delTask" data-t="${t.id}">🗑</button>`:''}</div>${t.desc?`<div class="muted">${esc(t.desc)}</div>`:''}</div>`).join('')||'<p class="muted" style="text-align:center">لا توجد مهام بعد</p>'}`;
+  const seed=miss?`<div class="card"><b>📥 مسؤوليات العرس الجاهزة</b><div class="muted">إرشاد، شاي، غذاء، إيقاظ، فطور، مقبرة، أسبارك، أكبي فيخف... وغيرها بوصف كل واحدة.</div><button class="btn" data-act="seedTasks">إضافة المسؤوليات الجاهزة (${miss})</button></div>`:'';
+  const list=sortedTasks().map(t=>`<div class="card"><div class="row"><b>${tIcon(t)} ${esc(t.name)}</b>${t.createdBy===U.id?`<button class="btn2" data-act="delTask" data-t="${t.id}">🗑</button>`:''}</div>${t.desc?`<div class="muted">${esc(t.desc)}</div>`:''}</div>`).join('');
+  const form=`<div class="card"><h3 style="margin:0 0 6px">➕ مهمة جديدة</h3><div class="muted">تُكتب مرة واحدة وتبقى متاحة في كل الأعراس.</div>
+  <input id="tName" placeholder="اسم المهمة... مثلا: توزيع الخبز"><input id="tDesc" placeholder="وصف المهمة (اختياري)"><button class="btn" data-act="addTask">إضافة</button></div>`;
+  return (D.tasks.length?'':seed)+(list||'<p class="muted" style="text-align:center">لا توجد مهام بعد</p>')+(D.tasks.length?seed:'')+form;
 }
 
 // ---------- المجموعة ----------
@@ -495,6 +549,9 @@ document.addEventListener('click',async e=>{
   else if(a==='rec')toggleRec();
   else if(a==='menu'){const mn=$('cmenu');mn.hidden=!mn.hidden}
   else if(a==='newPoll'){$('cmenu').hidden=true;openPollSheet()}
+  else if(a==='pickLoc'){const r=await openMapPicker(ui.newLoc);if(r){ui.newLoc=r;const st=$('locState');if(st)st.textContent='✅ تم تحديد الموقع ('+r.lat+' , '+r.lng+')'}}
+  else if(a==='editLoc'){const w=wed(el.dataset.w);if(!w)return;const r=await openMapPicker(w.lat!=null?{lat:w.lat,lng:w.lng}:null);if(r)await B.set('weddings',w.id,{lat:r.lat,lng:r.lng})}
+  else if(a==='postLoc'){const w=wed(el.dataset.w);if(!w)return;await postMsg('text','📍 موقع منزل العريس'+(w.groom?' ('+w.groom+')':'')+':\n'+mapURL(w))}
   else if(a==='vote'){
     const pl=D.messages.find(x=>x.id===el.dataset.p);if(!pl)return;
     const id=pl.id+'_'+U.id,cur=(D.votes.find(v=>v.id===id)||{}).optionIds||[],o=el.dataset.o;
@@ -514,9 +571,9 @@ document.addEventListener('click',async e=>{
   else if(a==='postProg'){if(confirm('نشر البرنامج في دردشة المجموعة؟'))await postMsg('text',progText(wed(el.dataset.w)))}
   else if(a==='zoom')openViewer(el.dataset.ref||el.dataset.zref);
   else if(a==='addWedding'){
-    const name=$('wName').value.trim();if(!name)return alert('اكتب اسم العرس');
+    const groom=$('wGroom').value.trim();if(!groom)return alert('اكتب اسم العريس');const name='عرس '+groom;
     const id=uid(),boss=$('wBoss').value;
-    await B.set('weddings',id,{name,date:$('wDate').value,groom:$('wGroom').value.trim(),place:$('wPlace').value.trim(),house:$('wHouse').value.trim(),managerId:boss,createdBy:U.id,archived:false,createdAt:Date.now()});
+    await B.set('weddings',id,{name,date:$('wDate').value,groom,place:$('wPlace').value.trim(),house:$('wHouse').value.trim(),...(ui.newLoc?{lat:ui.newLoc.lat,lng:ui.newLoc.lng}:{}),managerId:boss,createdBy:U.id,archived:false,createdAt:Date.now()});ui.newLoc=null;
     await postMsg('sys',`💍 ${U.name} أضاف عرس «${name}» والمسؤول: ${nm(boss)}`,null,true);
   }
   else if(a==='addTask'){const v=$('tName').value.trim();if(!v)return;await B.set('tasks',uid(),{name:v,desc:$('tDesc').value.trim(),createdBy:U.id,order:Date.now()})}
