@@ -148,6 +148,12 @@ nav button.on::before{width:30px;height:3px;border-radius:0 0 6px 6px;box-shadow
 .sec::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
 .mrow{background:#0e0e12;border-radius:14px}
 @media (min-width:701px){#app{border-inline:1px solid var(--line);box-shadow:0 0 60px rgba(0,0,0,.6)}}
+
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv:last-of-type{border-bottom:none}.kv span{color:var(--muted)}.kv b{font-weight:700;text-align:left}
+.ti{width:38px;height:38px;border-radius:12px;background:rgba(244,196,48,.12);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.tc>.row b{font-size:16px}
+.mav{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#2c2c35,#202027);border:1px solid var(--line);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none}
 </style>
 </head>
 <body>
@@ -538,11 +544,12 @@ function fmtDate(d){if(!d)return'';try{return new Date(d+'T12:00:00').toLocaleDa
 const sortedTasks=()=>D.tasks.slice().sort((a,b)=>a.order-b.order);
 function taskCard(w,t,boss){
   const a=asg(w.id,t.id),tp=taskP(w.id,t.id),s=a.length?status(tp,w.date,true):{txt:'شاغر',cls:'wait'};
-  return `<div class="card"><div class="row"><b>${tIcon(t)} ${esc(t.name)}</b>${a.length?`<span class="badge ${s.cls}">${s.txt}</span>`:''}</div>
+  const allDone=a.length&&a.every(x=>x.done);
+  return `<div class="card tc"><div class="row"><div class="hd"><span class="ti">${tIcon(t)}</span><b>${esc(t.name)}</b></div>${allDone?'<span class="badge ok">✅ أنهى المهمة</span>':a.length?`<span class="badge ${s.cls}">${s.txt}</span>`:''}</div>
   ${t.desc?`<div class="muted">${esc(t.desc)}</div>`:''}
   ${a.length?bar(tp)+`<div class="muted">إنجاز المهمة ${tp}%</div>`:''}
   ${a.map(x=>{const mine=x.memberId===U.id;
-    return `<div class="mrow"><div class="row"><span>🦊 ${esc(nm(x.memberId))} ${x.done?'<span class="badge ok">✅ أنهى المهمة</span>':''}</span><b id="v_${x.id}">${x.pct||0}%</b></div>${bar(x.pct||0)}
+    return `<div class="mrow"><div class="row"><span class="hd"><span class="mav">${esc(nm(x.memberId).trim().charAt(0))}</span><span>${esc(nm(x.memberId))} ${x.done?'<span class="badge ok">✅ أنهى</span>':''}</span></span><b id="v_${x.id}">${x.pct||0}%</b></div>${bar(x.pct||0)}
     ${boss?`<div class="muted">تقييمك للإنجاز${x.done?'':' (لم يُنهِ العضو مهمته بعد)'}:</div><input type="range" class="rng" min="0" max="100" step="5" value="${x.pct||0}" data-a="${x.id}">`:''}
     ${mine?`<button class="btn2" data-act="done" data-a="${x.id}" style="margin-top:6px;width:100%">${x.done?'↩️ لم أنهِ بعد (تراجع)':'✅ أنهيت مهمتي'}</button>`:''}</div>`}).join('')}
   ${boss?`<div class="muted" style="margin-top:6px">اضغط لتكليف الأعضاء:</div><div>${D.members.map(m=>`<span class="tag ${a.some(x=>x.memberId===m.id)?'on':''}" data-act="assign" data-w="${w.id}" data-t="${t.id}" data-m="${m.id}">${esc(m.name)}</span>`).join('')}</div>`:''}</div>`;
@@ -550,14 +557,11 @@ function taskCard(w,t,boss){
 function wedTasksHTML(w,boss){
   const p=wedP(w.id),tasks=sortedTasks();
   const done=tasks.filter(t=>asg(w.id,t.id).length),vac=tasks.filter(t=>!asg(w.id,t.id).length);
-  let h=`<div class="card"><b>👰‍♂️ بطاقة العرس</b>
-  ${w.groom?`<div>👑 العريس: <b>${esc(w.groom)}</b></div>`:''}
-  ${w.date?`<div>📅 ${esc(fmtDate(w.date))}</div>`:''}
-  ${w.place?`<div>📍 المكان: ${esc(w.place)}</div>`:''}
-  ${w.house?`<div>🏠 منزل العريس: ${esc(w.house)}</div>`:''}
+  const kv=(k,v)=>v?`<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`:'';
+  let h=`<div class="card"><div class="row"><b style="font-size:17px">معلومات العرس</b><div class="ring" style="--p:${p};width:54px;height:54px"><b style="width:42px;height:42px;font-size:12px">${p}%</b></div></div>
+  ${kv('العريس',w.groom)}${kv('التاريخ',w.date?fmtDate(w.date):'')}${kv('المكان',w.place)}${kv('منزل العريس',w.house)}${kv('مسؤول العرس',nm(w.managerId))}
   ${w.lat!=null?`<div class="row" style="gap:6px;margin-top:8px"><a class="btn" style="display:block;margin:0;flex:1;text-align:center;text-decoration:none" href="${ea(dirURL(w))}" target="_blank" rel="noopener">🧭 الاتجاه إلى منزل العريس</a><a class="btn2" style="margin:0;text-decoration:none" href="${ea(mapURL(w))}" target="_blank" rel="noopener">🗺️ عرض</a></div>`:''}
   ${boss?`<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn2" data-act="editLoc" data-w="${w.id}">📍 ${w.lat!=null?'تعديل':'تحديد'} موقع المنزل</button>${w.lat!=null?`<button class="btn2" data-act="postLoc" data-w="${w.id}">📢 إرسال الموقع للمجموعة</button>`:''}</div>`:''}
-  <div>👔 مسؤول العرس: <b>${esc(nm(w.managerId))}</b></div>
   ${bar(p)}<div class="muted">الإنجاز الكلي ${p}%</div></div>`;
   if(!tasks.length)return h+'<p class="muted" style="text-align:center">لا توجد مهام بعد. أضفها من تبويب «المهام».</p>';
   if(boss)h+=`<div class="card"><button class="btn" data-act="shareProg" data-w="${w.id}" style="margin-top:0">📤 مشاركة البرنامج كنص</button><button class="btn2" style="width:100%" data-act="postProg" data-w="${w.id}">📢 نشر البرنامج في دردشة المجموعة</button></div>`;
