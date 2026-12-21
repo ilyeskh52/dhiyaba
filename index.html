@@ -419,9 +419,17 @@ async function openMapPicker(init){
       if(layer)map.removeLayer(layer);
       mode=m;let errs=0;const c=MAP_SRC[m][i];
       const lyr=L.tileLayer(c.url,c.o).addTo(map);layer=lyr;
+      let loaded=0;const next=()=>{
+        if(layer!==lyr)return;
+        if(i+1<MAP_SRC[m].length){status('⏳ تبديل مصدر الصور...');setBase(m,i+1)}
+        else status('⚠️ تعذر تحميل صور الخريطة. تحقق من الإنترنت.');
+      };
+      lyr.on('tileload',()=>{loaded++;if(loaded===1)status('')});
+      setTimeout(()=>{if(layer===lyr&&!loaded)next()},5000);
       lyr.on('tileerror',()=>{
         if(layer!==lyr)return;
-        if(++errs===6){
+        if(++errs===6&&!loaded){next();return}
+        if(errs===6){
           if(m==='sat'&&lyr.options.maxNativeZoom>17&&map.getZoom()>17){lyr.options.maxNativeZoom=17;errs=0;lyr.redraw();return}
           if(i+1<MAP_SRC[m].length){status('⏳ تبديل مصدر الصور...');setBase(m,i+1)}
           else status('⚠️ تعذر تحميل صور الخريطة. تحقق من الإنترنت.');
