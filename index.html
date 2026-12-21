@@ -108,6 +108,7 @@ pre{white-space:pre-wrap;font-family:inherit;margin:0}
 .menu button:active{background:#2a2a31}
 .sw{display:flex;justify-content:space-between;align-items:center;margin:12px 2px}
 input[type=checkbox]{width:24px;height:24px;margin:0;accent-color:var(--gold)}
+.pin{font-size:32px;line-height:36px;text-align:center;background:none;border:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
 </style>
 </head>
 <body>
@@ -383,40 +384,87 @@ function loadLeaflet(){
   });
   return leafletReady;
 }
+const MAP_SRC={
+  street:[
+    {url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',o:{subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap © CARTO'}},
+    {url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',o:{maxZoom:19,detectRetina:true,attribution:'© OpenStreetMap'}}
+  ],
+  sat:[
+    {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',o:{maxZoom:20,maxNativeZoom:19,attribution:'© Esri'}},
+    {url:'https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',o:{maxZoom:20,maxNativeZoom:18,attribution:'© Esri'}}
+  ]
+};
 async function openMapPicker(init){
   const bg=document.createElement('div');bg.className='sheetbg';
   bg.innerHTML=`<div class="sheet"><div class="row"><h3 style="margin:0">📍 موقع منزل العريس</h3><button class="btn2" data-m="close">✕</button></div>
   <div class="muted">اضغط على الخريطة أو اسحب العلامة لتضعها بدقة على المنزل. استعمل القمر الصناعي لترى البيوت.</div>
-  <div id="mapBox" style="height:52vh;border-radius:14px;margin:8px 0;overflow:hidden;background:#222;direction:ltr"></div>
+  <div id="mapBox" style="height:50vh;border-radius:14px;margin:8px 0;overflow:hidden;background:#222;direction:ltr"></div>
   <div class="row"><button class="btn2" data-m="me">📍 موقعي الحالي</button><button class="btn2" data-m="sat">🛰️ قمر صناعي</button></div>
-  <div class="muted" id="mapCoord" style="margin:6px 0"></div>
+  <div class="muted" id="mapCoord" style="margin-top:6px"></div><div class="muted" id="mapStatus" style="margin-bottom:6px"></div>
   <button class="btn" data-m="ok" style="margin-top:0">✅ تأكيد الموقع</button></div>`;
   document.body.appendChild(bg);
   try{await loadLeaflet()}catch(e){bg.remove();alert('تعذر تحميل الخريطة، تأكد من الاتصال بالإنترنت.');return null}
   return new Promise(resolve=>{
-    const L=window.L;let pos=init?[init.lat,init.lng]:null,marker=null,isSat=false;
-    const map=L.map(bg.querySelector('#mapBox')).setView(pos||[28,2.6],pos?17:5);
-    const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-    const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'});
-    const setPos=(lat,lng)=>{
+    const L=window.L,q=sel=>bg.querySelector(sel);
+    let pos=init?[init.lat,init.lng]:null,marker=null,circle=null,layer=null,mode='street',watchId=null,lowTried=false;
+    const status=t=>{q('#mapStatus').textContent=t};
+    const stopWatch=()=>{if(watchId!=null&&navigator.geolocation){navigator.geolocation.clearWatch(watchId)}watchId=null};
+    const map=L.map(q('#mapBox'),{maxZoom:20}).setView(pos||[28,2.6],pos?18:5);
+    const icon=L.divIcon({className:'pin',html:'📍',iconSize:[36,36],iconAnchor:[18,34]});
+
+    const setBase=(m,i)=>{
+      if(layer)map.removeLayer(layer);
+      mode=m;let errs=0;const c=MAP_SRC[m][i];
+      const lyr=L.tileLayer(c.url,c.o).addTo(map);layer=lyr;
+      lyr.on('tileerror',()=>{
+        if(layer!==lyr)return;
+        if(++errs===6){
+          if(m==='sat'&&lyr.options.maxNativeZoom>17&&map.getZoom()>17){lyr.options.maxNativeZoom=17;errs=0;lyr.redraw();return}
+          if(i+1<MAP_SRC[m].length){status('⏳ تبديل مصدر الصور...');setBase(m,i+1)}
+          else status('⚠️ تعذر تحميل صور الخريطة. تحقق من الإنترنت.');
+        }
+      });
+    };
+    const setPos=(lat,lng,acc)=>{
       pos=[lat,lng];
-      if(!marker){marker=L.marker(pos,{draggable:true}).addTo(map);marker.on('dragend',()=>{const q=marker.getLatLng();setPos(q.lat,q.lng)})}else marker.setLatLng(pos);
-      bg.querySelector('#mapCoord').textContent='الإحداثيات: '+lat.toFixed(6)+' , '+lng.toFixed(6);
+      if(!marker){marker=L.marker(pos,{draggable:true,icon}).addTo(map);marker.on('dragstart',stopWatch);marker.on('dragend',()=>{const p=marker.getLatLng();setPos(p.lat,p.lng)})}
+      else marker.setLatLng(pos);
+      if(circle){map.removeLayer(circle);circle=null}
+      if(acc)circle=L.circle(pos,{radius:acc,color:'#f5a800',weight:1,fillOpacity:.12}).addTo(map);
+      q('#mapCoord').textContent='الإحداثيات: '+lat.toFixed(6)+' , '+lng.toFixed(6);
+    };
+    const startWatch=(high,silent)=>{
+      stopWatch();let first=true;
+      const timer=setTimeout(stopWatch,25000);
+      watchId=navigator.geolocation.watchPosition(r=>{
+        const la=r.coords.latitude,ln=r.coords.longitude,ac=r.coords.accuracy;
+        if(first){map.setView([la,ln],18);first=false}
+        setPos(la,ln,ac);
+        if(ac<=12){clearTimeout(timer);stopWatch();status('✅ تم تحديد موقعك بدقة ±'+Math.round(ac)+' م')}
+        else status('الدقة ±'+Math.round(ac)+' م (انتظر قليلا لتتحسن الدقة، أو اسحب العلامة إلى المنزل)');
+      },err=>{
+        clearTimeout(timer);stopWatch();
+        if(high&&!lowTried&&err.code!==1){lowTried=true;status('⏳ نجرب طريقة أخرى لتحديد الموقع...');startWatch(false,silent);return}
+        const msg=err.code===1?'لم يُسمح للمتصفح بالوصول إلى موقعك. فعّل إذن الموقع للمتصفح من الإعدادات ثم أعد المحاولة.':err.code===2?'تعذر تحديد الموقع. فعّل GPS وأوقف وضع الطيران إن كان مفعلا.':'انتهت المهلة. اخرج إلى مكان مفتوح وأعد المحاولة.';
+        status('⚠️ '+msg);if(!silent)alert(msg);
+      },{enableHighAccuracy:high,maximumAge:high?0:60000,timeout:20000});
     };
     const locate=silent=>{
-      if(!navigator.geolocation){if(!silent)alert('الجهاز لا يدعم تحديد الموقع');return}
-      navigator.geolocation.getCurrentPosition(q=>{map.setView([q.coords.latitude,q.coords.longitude],18);setPos(q.coords.latitude,q.coords.longitude)},()=>{if(!silent)alert('تعذر تحديد موقعك. فعّل الموقع (GPS) واسمح للمتصفح به.')},{enableHighAccuracy:true,timeout:15000});
+      if(!navigator.geolocation){status('⚠️ الجهاز لا يدعم تحديد الموقع');if(!silent)alert('الجهاز لا يدعم تحديد الموقع');return}
+      lowTried=false;status('⏳ جارٍ تحديد موقعك...');startWatch(true,silent);
     };
+
+    setBase('street',0);
     if(pos)setPos(pos[0],pos[1]);else locate(true);
-    map.on('click',e=>setPos(e.latlng.lat,e.latlng.lng));
+    map.on('click',e=>{stopWatch();setPos(e.latlng.lat,e.latlng.lng)});
     setTimeout(()=>map.invalidateSize(),250);
     bg.onclick=e=>{
-      if(e.target===bg){bg.remove();resolve(null);return}
+      if(e.target===bg){stopWatch();bg.remove();resolve(null);return}
       const b=e.target.closest('[data-m]');if(!b)return;const d=b.dataset.m;
-      if(d==='close'){bg.remove();resolve(null)}
+      if(d==='close'){stopWatch();bg.remove();resolve(null)}
       else if(d==='me')locate(false);
-      else if(d==='sat'){isSat=!isSat;if(isSat){map.removeLayer(street);sat.addTo(map);b.textContent='🗺️ خريطة'}else{map.removeLayer(sat);street.addTo(map);b.textContent='🛰️ قمر صناعي'}}
-      else if(d==='ok'){if(!pos)return alert('اضغط على الخريطة لتحديد الموقع');bg.remove();resolve({lat:+pos[0].toFixed(6),lng:+pos[1].toFixed(6)})}
+      else if(d==='sat'){status('');if(mode==='street'){setBase('sat',0);b.textContent='🗺️ خريطة'}else{setBase('street',0);b.textContent='🛰️ قمر صناعي'}}
+      else if(d==='ok'){if(!pos)return alert('اضغط على الخريطة لتحديد الموقع');stopWatch();bg.remove();resolve({lat:+pos[0].toFixed(6),lng:+pos[1].toFixed(6)})}
     };
   });
 }
@@ -425,7 +473,7 @@ function fmtDate(d){if(!d)return'';try{return new Date(d+'T12:00:00').toLocaleDa
 const sortedTasks=()=>D.tasks.slice().sort((a,b)=>a.order-b.order);
 function taskCard(w,t,boss){
   const a=asg(w.id,t.id),tp=taskP(w.id,t.id),s=a.length?status(tp,w.date,true):{txt:'شاغر',cls:'wait'};
-  return `<div class="card"><div class="row"><b>${tIcon(t)} ${esc(t.name)}</b><span class="badge ${s.cls}">${s.txt}</span></div>
+  return `<div class="card"><div class="row"><b>${tIcon(t)} ${esc(t.name)}</b>${a.length?`<span class="badge ${s.cls}">${s.txt}</span>`:''}</div>
   ${t.desc?`<div class="muted">${esc(t.desc)}</div>`:''}
   ${a.length?bar(tp)+`<div class="muted">إنجاز المهمة ${tp}%</div>`:''}
   ${a.map(x=>{const can=x.memberId===U.id||boss;
